@@ -16,7 +16,7 @@ const page = require('../server/shareOut/page');
 // ------------------------------------------------------------------ unit
 test('alias validation: accepts examples, rejects unsafe/reserved/length', () => {
     for (const a of ['CTP', 'IMMUNase', 'AECC2027', 'my-talk']) assert.ok(policy.validateAlias(a).ok, a);
-    for (const a of ['', 'a', 'a/b', '../x', 'x y', '-ab', 'ab-', 'a--b', 'api', 'DI', 'so', 'health', 'é1', 'a'.repeat(49), '<s>'])
+    for (const a of ['research', 'Team', 'PUBLICATIONS', 'technologies', 'about', 'contact', '', 'a', 'a/b', '../x', 'x y', '-ab', 'ab-', 'a--b', 'api', 'DI', 'so', 'health', 'é1', 'a'.repeat(49), '<s>'])
         assert.ok(!policy.validateAlias(a).ok, a);
     assert.strictEqual(policy.validateAlias('CTP').alias_lower, 'ctp');
     assert.ok(policy.validateAlias(policy.suggestAlias('Cancer Targeting Peptides')).ok);

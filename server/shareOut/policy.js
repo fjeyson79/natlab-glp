@@ -35,6 +35,9 @@ const RESERVED = new Set([
     'auth', 'portal', 'glp', 'share', 'share-out', 'shareout', 'static', 'assets', 'public', 'www', 'mail',
     'app', 'dashboard', 'upload', 'well-known', 'index', 'home', 'about', 'contact', 'privacy', 'terms',
     'oligo-id', 'pi-dashboard', 'access', 'null', 'undefined', 'cdn', 'media', 'files', 'download',
+    // future hernandezlab.com website sections
+    'research', 'team', 'people', 'members', 'publications', 'papers', 'technologies', 'technology', 'projects',
+    'news', 'events', 'blog', 'careers', 'jobs', 'join', 'lab', 'search', 'en', 'sv', 'es',
 ]);
 
 function validateAlias(alias) {
