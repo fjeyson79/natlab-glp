@@ -16,7 +16,7 @@
 // ============================================================================
 const express = require('express');
 const crypto = require('crypto');
-const { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand, CopyObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const policy = require('./policy');
 const schema = require('./schema');
@@ -25,7 +25,7 @@ const page = require('./page');
 const PREFIX = 'share-out/';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MEDIA_TTL = () => Math.min(3600, Math.max(60, parseInt(process.env.SHARE_OUT_MEDIA_TTL || '600', 10) || 600));
-const UPLOAD_TTL = 3600;
+const UPLOAD_TTL = 900; // staging-key PUT only; final keys are never presigned for PUT
 
 function linkView(l) {
     return {
@@ -44,6 +44,7 @@ function createShareOut({ pool, getR2Client, r2Enabled, requirePI, notify = requ
     const bucket = () => process.env.R2_BUCKET;
     const s3 = () => getR2Client();
     const enabled = () => policy.isEnabled();
+    let schemaReady = false; // fail closed: nothing is served until the schema ensure succeeded
     const nonce = () => crypto.randomBytes(16).toString('base64');
     // Upload presigning uses its own client: SDK >= 3.729 otherwise embeds an
     // x-amz-checksum-crc32 of an EMPTY body in presigned PUT URLs, which makes
@@ -76,12 +77,28 @@ function createShareOut({ pool, getR2Client, r2Enabled, requirePI, notify = requ
     const safeDelete = async (key) => { if (key && key.startsWith(PREFIX)) { try { await s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key })); } catch (e) { console.warn('[SHARE-OUT] R2 delete failed'); } } };
 
     // ------------------------------------------------------------ verification
-    // Reads the stored object once: SHA-256 of the real bytes + magic-byte check.
-    async function verifyObject(linkId, field, key, contentType, expectedSize) {
+    // The browser uploads to a STAGING key (the only key ever presigned for PUT).
+    // R2 then copies it server-side to a fresh FINAL key that no upload URL has
+    // ever targeted, the staging object is deleted, and the SHA-256 + magic bytes
+    // are computed on the FINAL object. A leaked/stale presigned PUT URL can
+    // therefore never alter verified or published content (it can only recreate
+    // an orphan staging object, which nothing references).
+    async function verifyObject(linkId, field, stagingKey, contentType, expectedSize) {
         const stateCol = field === 'media' ? 'media_state' : 'thumb_state';
         const shaCol = field === 'media' ? 'media_sha256' : 'thumb_sha256';
+        const keyCol = field === 'media' ? 'media_key' : 'thumb_key';
+        const ext = stagingKey.split('.').pop();
+        const finalKey = `${PREFIX}${linkId}/${field}-final-${crypto.randomUUID()}.${ext}`;
+        const reject = async (reason) => {
+            await safeDelete(finalKey); await safeDelete(stagingKey);
+            await pool.query(`UPDATE share_out_links SET ${stateCol}='REJECTED'${field === 'media' ? ', media_reject_reason=$3' : ''}, updated_at=NOW() WHERE id=$1 AND ${keyCol}=$2`,
+                field === 'media' ? [linkId, stagingKey, reason] : [linkId, stagingKey]);
+            await audit(linkId, `${field}_rejected`, 'system', { reason });
+        };
         try {
-            const obj = await s3().send(new GetObjectCommand({ Bucket: bucket(), Key: key }));
+            await s3().send(new CopyObjectCommand({ Bucket: bucket(), Key: finalKey, CopySource: `${bucket()}/${stagingKey}`, ContentType: contentType, MetadataDirective: 'REPLACE' }));
+            await safeDelete(stagingKey);
+            const obj = await s3().send(new GetObjectCommand({ Bucket: bucket(), Key: finalKey }));
             const hash = crypto.createHash('sha256');
             let head = Buffer.alloc(0), size = 0;
             for await (const chunk of obj.Body) {
@@ -89,29 +106,23 @@ function createShareOut({ pool, getR2Client, r2Enabled, requirePI, notify = requ
                 if (head.length < 16) head = Buffer.concat([head, b.slice(0, 16 - head.length)]);
                 size += b.length; hash.update(b);
             }
-            let reason = null;
-            if (size !== expectedSize) reason = 'size_mismatch';
-            else if (!policy.sniff(head, contentType)) reason = 'content_type_mismatch';
-            if (reason) {
-                await safeDelete(key);
-                await pool.query(`UPDATE share_out_links SET ${stateCol}='REJECTED'${field === 'media' ? ', media_reject_reason=$3' : ''}, updated_at=NOW() WHERE id=$1 AND ${field === 'media' ? 'media_key' : 'thumb_key'}=$2`,
-                    field === 'media' ? [linkId, key, reason] : [linkId, key]);
-                await audit(linkId, `${field}_rejected`, 'system', { reason });
-                return;
-            }
+            if (size !== expectedSize) return reject('size_mismatch');
+            if (!policy.sniff(head, contentType)) return reject('content_type_mismatch');
             const sha = hash.digest('hex');
-            await pool.query(`UPDATE share_out_links SET ${stateCol}='READY', ${shaCol}=$3${field === 'media' ? ', media_size=$4, media_reject_reason=NULL' : ''}, updated_at=NOW() WHERE id=$1 AND ${field === 'media' ? 'media_key' : 'thumb_key'}=$2`,
-                field === 'media' ? [linkId, key, sha, size] : [linkId, key, sha]);
+            const r = await pool.query(`UPDATE share_out_links SET ${stateCol}='READY', ${keyCol}=$3, ${shaCol}=$4${field === 'media' ? ', media_size=$5, media_reject_reason=NULL' : ''}, updated_at=NOW() WHERE id=$1 AND ${keyCol}=$2`,
+                field === 'media' ? [linkId, stagingKey, finalKey, sha, size] : [linkId, stagingKey, finalKey, sha]);
+            if (!r.rowCount) { await safeDelete(finalKey); return; } // superseded by a newer upload
             await audit(linkId, `${field}_verified`, 'system', { sha256: sha, size });
         } catch (e) {
             console.error('[SHARE-OUT] verification failed:', e && e.message);
-            await pool.query(`UPDATE share_out_links SET ${stateCol}='REJECTED', updated_at=NOW() WHERE id=$1`, [linkId]).catch(() => {});
+            await reject('verification_error').catch(() => {});
         }
     }
 
     // ------------------------------------------------------------ admin router
     const admin = express.Router();
     admin.use((req, res, next) => enabled() ? next() : res.status(404).json({ error: 'Not found' }));
+    admin.use((req, res, next) => schemaReady ? next() : res.status(503).json({ error: 'Share Out is unavailable (schema not initialised).' }));
     admin.use(requirePI);
     admin.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
     const actor = (req) => req.session.user.researcher_id;
@@ -213,7 +224,7 @@ function createShareOut({ pool, getR2Client, r2Enabled, requirePI, notify = requ
         const spec = policy.mediaLimits()[field][ct];
         if (!spec) return res.status(400).json({ error: field === 'media' ? 'Only PDF and MP4 files are accepted.' : 'Thumbnail must be JPEG, PNG or WebP.' });
         if (!(Number.isInteger(size) && size > 0 && size <= spec.max)) return res.status(400).json({ error: `File too large (max ${Math.round(spec.max / 1048576)} MB).` });
-        const key = `${PREFIX}${l.id}/${field}-${crypto.randomUUID()}.${spec.ext}`;
+        const key = `${PREFIX}${l.id}/${field}-staging-${crypto.randomUUID()}.${spec.ext}`;
         const url = await getSignedUrl(putSigner(), new PutObjectCommand({ Bucket: bucket(), Key: key, ContentType: ct }), { expiresIn: UPLOAD_TTL });
         const oldKey = field === 'media' ? l.media_key : l.thumb_key;
         if (field === 'media') {
@@ -419,6 +430,7 @@ function createShareOut({ pool, getR2Client, r2Enabled, requirePI, notify = requ
     function publicHostGate(req, res, next) {
         if (!policy.isPublicHost(req.get('host'))) return next();
         if (!enabled()) return page.renderMessage(res, 404, 'This page does not exist.', nonce());
+        if (!schemaReady) return page.renderMessage(res, 503, 'Temporarily unavailable.', nonce());
         pub(req, res, () => page.renderMessage(res, 404, 'This page does not exist.', nonce()));
     }
 
@@ -432,6 +444,7 @@ function createShareOut({ pool, getR2Client, r2Enabled, requirePI, notify = requ
     async function ensureSchemaIfEnabled() {
         if (!enabled()) { console.log('[SHARE-OUT] disabled (SHARE_OUT_ENABLED not set)'); return; }
         await schema.applySchema(pool);
+        schemaReady = true;
         console.log('[SHARE-OUT] schema ready');
         purge();
         setInterval(purge, 24 * 3600 * 1000).unref();

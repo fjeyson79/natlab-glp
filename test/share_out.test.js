@@ -125,7 +125,7 @@ test('host gate: manipulated Host / forwarded headers / encoded paths never reac
             for (const c of cases) {
                 const d = await raw(c);
                 assert.ok(!portalReached(d), `flag=${f} portal reached: ${c.join(' | ')}`);
-                assert.match(d, /^HTTP\/1\.1 (4\d\d)/, c.join(' | '));
+                assert.match(d, /^HTTP\/1\.1 ([45]\d\d)/, c.join(' | '));
             }
         }
         // control: the portal host is untouched, even with a spoofed X-Forwarded-Host
@@ -133,6 +133,28 @@ test('host gate: manipulated Host / forwarded headers / encoded paths never reac
     } finally {
         process.env.SHARE_OUT_PUBLIC_HOSTS = env; process.env.SHARE_OUT_ENABLED = flag; srv.close();
     }
+});
+
+test('fail closed: schema initialisation failure serves nothing and runs no query', async () => {
+    const env = process.env.SHARE_OUT_PUBLIC_HOSTS, flag = process.env.SHARE_OUT_ENABLED;
+    Object.assign(process.env, { SHARE_OUT_PUBLIC_HOSTS: 'hernandezlab.com', SHARE_OUT_ENABLED: '1' });
+    let queries = 0;
+    const pool = { connect: async () => { throw new Error('db down'); }, query: async () => { queries++; return { rows: [] }; } };
+    const { createShareOut } = require('../server/shareOut');
+    const so = createShareOut({ pool, getR2Client: () => null, r2Enabled: () => true, requirePI: (q, s, n) => n(), notify: null });
+    await assert.rejects(so.ensureSchemaIfEnabled(), /db down/);
+    const app = express(); app.use(express.json()); app.use(so.publicHostGate);
+    app.use((req, res, next) => { req.session = { user: { researcher_id: 'P', role: 'pi' } }; next(); });
+    app.use('/api/share-out', so.admin);
+    const srv = http.createServer(app).listen(0);
+    const get = (p, host, method = 'GET') => new Promise(r => { const q = http.request({ host: '127.0.0.1', port: srv.address().port, path: p, method, headers: { host, origin: `http://${host}`, 'content-type': 'application/json' } }, rs => { rs.resume(); rs.on('end', () => r(rs.statusCode)); }); q.end(method === 'POST' ? '{}' : undefined); });
+    try {
+        assert.strictEqual(await get('/CTP', 'hernandezlab.com'), 503);
+        assert.strictEqual(await get('/so/media/CTP', 'hernandezlab.com', 'POST'), 503);
+        assert.strictEqual(await get('/di/access.html', 'hernandezlab.com'), 503);
+        assert.strictEqual(await get('/api/share-out/links', 'glp.local'), 503);
+        assert.strictEqual(queries, 0, 'no query issued against an uninitialised schema');
+    } finally { process.env.SHARE_OUT_PUBLIC_HOSTS = env; process.env.SHARE_OUT_ENABLED = flag; srv.close(); }
 });
 
 // ------------------------------------------------------------------ integration
@@ -146,6 +168,7 @@ function fakeR2() {
     client.send = async (cmd) => {
         const n = cmd.constructor.name, i = cmd.input;
         if (n === 'PutObjectCommand') { store.set(i.Key, { body: Buffer.from(i.Body), ct: i.ContentType }); return {}; }
+        if (n === 'CopyObjectCommand') { const src = store.get(i.CopySource.replace(/^[^/]+\//, '')); if (!src) throw new Error('NoSuchKey'); store.set(i.Key, { body: Buffer.from(src.body), ct: i.ContentType || src.ct }); return {}; }
         const o = store.get(i.Key);
         if (n === 'DeleteObjectCommand') { store.delete(i.Key); return {}; }
         if (!o) { const e = new Error('NoSuchKey'); e.name = 'NoSuchKey'; throw e; }
@@ -217,7 +240,7 @@ test('integration: admin authz, upload/verify, publish, public page, analytics, 
         let u = await call('POST', `/api/share-out/links/${id}/upload-url`, { role: 'pi', body: { content_type: 'video/mp4', size: 20, filename: 'x.mp4' } });
         let key = decodeURIComponent(new URL(u.json.upload_url).pathname).replace(/^\/b\//, '').replace(/^\//, '');
         assert.ok(key.startsWith('share-out/') && new URL(u.json.upload_url).host.endsWith('r2.cloudflarestorage.com'), u.json.upload_url);
-        assert.match(u.json.upload_url, /X-Amz-Expires=3600/);
+        assert.match(u.json.upload_url, /X-Amz-Expires=900/);
         assert.doesNotMatch(u.json.upload_url, /x-amz-checksum|x-amz-sdk-checksum/i, 'no empty-body checksum in presigned PUT');
         r2.store.set(key, { body: Buffer.from('<html>evil</html>xxx'), ct: 'video/mp4' });
         assert.strictEqual((await call('POST', `/api/share-out/links/${id}/upload-complete`, { role: 'pi', body: {} })).status, 202);
@@ -245,11 +268,19 @@ test('integration: admin authz, upload/verify, publish, public page, analytics, 
         assert.strictEqual((await call('POST', `/api/share-out/links/${id}/upload-url`, { role: 'pi', body: { content_type: 'video/mp4', size: 100 } })).status, 409);
         assert.strictEqual((await call('PATCH', `/api/share-out/links/${id}`, { role: 'pi', body: { alias: 'CTP2' } })).status, 409);
         await assert.rejects(pool.query(`UPDATE share_out_links SET media_key='share-out/other' WHERE id=$1`, [id]), /immutable/);
+        // stale presigned PUT (staging key) replayed after publication cannot alter published bytes
+        const finalKey = (await pool.query('SELECT media_key FROM share_out_links WHERE id=$1', [id])).rows[0].media_key;
+        assert.ok(finalKey.includes('-final-') && finalKey !== key, 'published object lives at a never-presigned final key');
+        assert.ok(!r2.store.has(key), 'staging object removed after verification');
+        r2.store.set(key, { body: Buffer.from('\0\0\0\x18ftypEVIL' + 'x'.repeat(100), 'latin1'), ct: 'video/mp4' }); // attacker replays URL
+        assert.ok(r2.store.get(finalKey).body.equals(mp4), 'published object unchanged');
+        assert.strictEqual((await call('POST', `/api/share-out/links/${id}/upload-complete`, { role: 'pi', body: {} })).status, 409, 'replayed staging object cannot be adopted');
 
         // 5/6. anonymous public access; 11. no internal exposure
         const pg = await call('GET', '/CTP', { ...PUB, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Safari/604.1' });
         assert.strictEqual(pg.status, 200);
         assert.match(pg.h.get('x-robots-tag'), /noindex/);
+        assert.strictEqual(pg.h.get('cache-control'), 'no-store');
         assert.match(pg.h.get('content-security-policy'), /frame-ancestors 'none'/);
         assert.strictEqual(pg.h.get('set-cookie'), null, 'no cookie');
         assert.doesNotMatch(pg.txt, /share-out\/|\/api\/|X-Amz|di\/access|pi-dashboard|U1/);
@@ -263,7 +294,7 @@ test('integration: admin authz, upload/verify, publish, public page, analytics, 
         // short-lived media authorization
         const m = await call('POST', '/so/media/CTP', { ...PUB, body: { mode: 'view' } });
         assert.strictEqual(m.status, 200);
-        assert.match(m.json.url, /X-Amz-Expires=600/); assert.match(m.json.url, /response-content-disposition=inline/);
+        assert.match(m.json.url, /X-Amz-Expires=600/); assert.match(m.json.url, /response-cache-control=private%2C%20no-store/); assert.strictEqual(m.h.get('cache-control'), 'no-store'); assert.match(m.json.url, /response-content-disposition=inline/);
         assert.strictEqual((await call('POST', '/so/media/CTP', { host: PUB.host, body: {} })).status, 403, 'no Origin');
         assert.strictEqual((await call('POST', '/so/media/CTP', { host: PUB.host, origin: 'https://evil.example', body: {} })).status, 403, 'cross-site');
         assert.strictEqual((await call('POST', '/so/media/CTP', { ...PUB, body: { mode: 'download' } })).status, 403, 'download disabled');
@@ -290,8 +321,8 @@ test('integration: admin authz, upload/verify, publish, public page, analytics, 
 
         // 9. expiration + revocation on every new authorization
         await call('PATCH', `/api/share-out/links/${id}`, { role: 'pi', body: { expires_at: new Date(Date.now() - 60000).toISOString() } });
-        assert.strictEqual((await call('GET', '/CTP', PUB)).status, 410);
-        assert.strictEqual((await call('POST', '/so/media/CTP', { ...PUB, body: {} })).status, 410);
+        const ex = await call('GET', '/CTP', PUB); assert.strictEqual(ex.status, 410); assert.strictEqual(ex.h.get('cache-control'), 'no-store');
+        const exm = await call('POST', '/so/media/CTP', { ...PUB, body: {} }); assert.strictEqual(exm.status, 410); assert.strictEqual(exm.h.get('cache-control'), 'no-store');
         await call('PATCH', `/api/share-out/links/${id}`, { role: 'pi', body: { expires_at: null, allow_download: true } });
         const dl = await call('POST', '/so/media/CTP', { ...PUB, body: { mode: 'download' } });
         assert.strictEqual(dl.status, 200); assert.match(dl.json.url, /attachment/);
