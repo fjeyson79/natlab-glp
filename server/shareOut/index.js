@@ -16,7 +16,7 @@
 // ============================================================================
 const express = require('express');
 const crypto = require('crypto');
-const { PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const policy = require('./policy');
 const schema = require('./schema');
@@ -45,6 +45,14 @@ function createShareOut({ pool, getR2Client, r2Enabled, requirePI, notify = requ
     const s3 = () => getR2Client();
     const enabled = () => policy.isEnabled();
     const nonce = () => crypto.randomBytes(16).toString('base64');
+    // Upload presigning uses its own client: SDK >= 3.729 otherwise embeds an
+    // x-amz-checksum-crc32 of an EMPTY body in presigned PUT URLs, which makes
+    // every real browser upload fail. The shared portal R2 client is untouched.
+    let _putSigner = null;
+    const putSigner = () => _putSigner || (_putSigner = new S3Client({
+        region: 'auto', endpoint: process.env.R2_ENDPOINT, requestChecksumCalculation: 'WHEN_REQUIRED',
+        credentials: { accessKeyId: process.env.R2_ACCESS_KEY_ID, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY },
+    }));
 
     async function audit(linkId, action, actorId, detail) {
         try {
@@ -206,7 +214,7 @@ function createShareOut({ pool, getR2Client, r2Enabled, requirePI, notify = requ
         if (!spec) return res.status(400).json({ error: field === 'media' ? 'Only PDF and MP4 files are accepted.' : 'Thumbnail must be JPEG, PNG or WebP.' });
         if (!(Number.isInteger(size) && size > 0 && size <= spec.max)) return res.status(400).json({ error: `File too large (max ${Math.round(spec.max / 1048576)} MB).` });
         const key = `${PREFIX}${l.id}/${field}-${crypto.randomUUID()}.${spec.ext}`;
-        const url = await getSignedUrl(s3(), new PutObjectCommand({ Bucket: bucket(), Key: key, ContentType: ct }), { expiresIn: UPLOAD_TTL });
+        const url = await getSignedUrl(putSigner(), new PutObjectCommand({ Bucket: bucket(), Key: key, ContentType: ct }), { expiresIn: UPLOAD_TTL });
         const oldKey = field === 'media' ? l.media_key : l.thumb_key;
         if (field === 'media') {
             const name = String((req.body && req.body.filename) || '').slice(0, 255) || null;

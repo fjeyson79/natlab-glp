@@ -84,6 +84,57 @@ test('server.js: public host gate before session + static; admin mounted; no dom
     assert.doesNotMatch(server, /hernandezlab/i);
 });
 
+test('host gate: manipulated Host / forwarded headers / encoded paths never reach the portal', async () => {
+    const env = process.env.SHARE_OUT_PUBLIC_HOSTS, flag = process.env.SHARE_OUT_ENABLED;
+    process.env.SHARE_OUT_PUBLIC_HOSTS = 'hernandezlab.com,www.hernandezlab.com';
+    const { createShareOut } = require('../server/shareOut');
+    const pool = { query: async () => ({ rows: [] }) };
+    const so = createShareOut({ pool, getR2Client: () => null, r2Enabled: () => false, requirePI: (q, s, n) => n(), notify: null });
+    const app = express();
+    app.set('trust proxy', 1);
+    app.use(express.json());
+    app.use(so.publicHostGate);
+    app.use((req, res) => res.status(200).send('PORTAL'));
+    const srv = http.createServer(app).listen(0);
+    const port = srv.address().port;
+    const raw = (lines) => new Promise((resolve) => {
+        const sock = require('net').connect(port, '127.0.0.1', () => sock.end(lines.join('\r\n') + '\r\n\r\n'));
+        let d = ''; sock.on('data', c => d += c); sock.on('end', () => resolve(d)); sock.on('error', () => resolve(d));
+    });
+    const portalReached = (d) => /\r\n\r\nPORTAL$/.test(d);
+    try {
+        for (const f of ['1', '0']) {
+            process.env.SHARE_OUT_ENABLED = f;
+            const cases = [
+                ['GET /di/access.html HTTP/1.1', 'Host: hernandezlab.com'],
+                ['GET /di/access.html HTTP/1.1', 'Host: HERNANDEZLAB.COM'],
+                ['GET /di/access.html HTTP/1.1', 'Host: hernandezlab.com.'],
+                ['GET /di/access.html HTTP/1.1', 'Host: hernandezlab.com.:443'],
+                ['GET /di/access.html HTTP/1.1', 'Host: hernandezlab.com:8080'],
+                ['GET /di/access.html HTTP/1.1', 'Host: www.hernandezlab.com'],
+                ['GET /api/share-out/links HTTP/1.1', 'Host: hernandezlab.com', 'X-Forwarded-Host: glp.hernandezlab.com'],
+                ['GET /api/me HTTP/1.1', 'Host: hernandezlab.com', 'X-Forwarded-Host: glp.hernandezlab.com', 'X-Forwarded-Proto: https', 'X-Forwarded-For: 10.0.0.1', 'X-Original-URL: /di/access.html', 'X-Rewrite-URL: /di/access.html'],
+                ['GET http://glp.hernandezlab.com/di/access.html HTTP/1.1', 'Host: hernandezlab.com'],
+                ['GET //di/access.html HTTP/1.1', 'Host: hernandezlab.com'],
+                ['GET /di%2Faccess.html HTTP/1.1', 'Host: hernandezlab.com'],
+                ['GET /%2e%2e/di/access.html HTTP/1.1', 'Host: hernandezlab.com'],
+                ['GET /CTP/../di/access.html HTTP/1.1', 'Host: hernandezlab.com'],
+                ['GET /health HTTP/1.1', 'Host: hernandezlab.com'],
+                ['POST /api/auth/login HTTP/1.1', 'Host: hernandezlab.com', 'Content-Type: application/json', 'Content-Length: 2', '', '{}'],
+            ];
+            for (const c of cases) {
+                const d = await raw(c);
+                assert.ok(!portalReached(d), `flag=${f} portal reached: ${c.join(' | ')}`);
+                assert.match(d, /^HTTP\/1\.1 (4\d\d)/, c.join(' | '));
+            }
+        }
+        // control: the portal host is untouched, even with a spoofed X-Forwarded-Host
+        assert.ok(portalReached(await raw(['GET /di/access.html HTTP/1.1', 'Host: glp.hernandezlab.com', 'X-Forwarded-Host: hernandezlab.com'])));
+    } finally {
+        process.env.SHARE_OUT_PUBLIC_HOSTS = env; process.env.SHARE_OUT_ENABLED = flag; srv.close();
+    }
+});
+
 // ------------------------------------------------------------------ integration
 const HOST = process.env.SO_TEST_PGHOST || '';
 const LOCAL = HOST.startsWith('/');
@@ -113,6 +164,7 @@ test('integration: admin authz, upload/verify, publish, public page, analytics, 
     process.env.SHARE_OUT_ENABLED = '1';
     process.env.SHARE_OUT_PUBLIC_HOSTS = 'hernandezlab.com';
     process.env.R2_BUCKET = 'b';
+    Object.assign(process.env, { R2_ENDPOINT: 'https://acct.r2.cloudflarestorage.com', R2_ACCESS_KEY_ID: 'AK', R2_SECRET_ACCESS_KEY: 'SK' });
     const r2 = fakeR2();
     const { createShareOut } = require('../server/shareOut');
     const requirePI = (req, res, next) => !req.session.user ? res.status(401).json({}) : req.session.user.role !== 'pi' ? res.status(403).json({}) : next();
@@ -166,6 +218,7 @@ test('integration: admin authz, upload/verify, publish, public page, analytics, 
         let key = decodeURIComponent(new URL(u.json.upload_url).pathname).replace(/^\/b\//, '').replace(/^\//, '');
         assert.ok(key.startsWith('share-out/') && new URL(u.json.upload_url).host.endsWith('r2.cloudflarestorage.com'), u.json.upload_url);
         assert.match(u.json.upload_url, /X-Amz-Expires=3600/);
+        assert.doesNotMatch(u.json.upload_url, /x-amz-checksum|x-amz-sdk-checksum/i, 'no empty-body checksum in presigned PUT');
         r2.store.set(key, { body: Buffer.from('<html>evil</html>xxx'), ct: 'video/mp4' });
         assert.strictEqual((await call('POST', `/api/share-out/links/${id}/upload-complete`, { role: 'pi', body: {} })).status, 202);
         assert.strictEqual((await waitState(id, 'media_state')).media_state, 'REJECTED');

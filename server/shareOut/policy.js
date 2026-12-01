@@ -20,9 +20,12 @@ function publicBase(env = process.env) {
 function isPublicHost(hostHeader, env = process.env) {
     const h = String(hostHeader || '').trim().toLowerCase();
     if (!h) return false;
-    const bare = h.replace(/:\d+$/, '');
+    // Trailing-dot FQDN form ("hernandezlab.com.") is the same host: normalise it,
+    // otherwise such a request would fall through to the portal.
+    const full = h.replace(/\.(?=:\d+$|$)/, '');
+    const bare = full.replace(/:\d+$/, '');
     const hosts = publicHosts(env);
-    return hosts.includes(h) || hosts.includes(bare);
+    return hosts.includes(full) || hosts.includes(bare);
 }
 
 // ---------------------------------------------------------------- aliases
