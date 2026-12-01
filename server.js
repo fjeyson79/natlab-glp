@@ -68,6 +68,12 @@ console.log('Environment:', { isProduction, NODE_ENV: process.env.NODE_ENV, RAIL
 // Trust proxy in production (Railway uses reverse proxy)
 app.set('trust proxy', 1);
 
+// Share Out R1.0 — see server/shareOut/. The external host gate runs before
+// sessions and static files: on the Share Out public host(s) only the public
+// share pages exist (portal unreachable there). Flag SHARE_OUT_ENABLED, default OFF.
+const shareOut = require('./server/shareOut').createShareOut({ pool, getR2Client, r2Enabled, requirePI, notify });
+app.use(shareOut.publicHostGate);
+
 // Session configuration (in memory for V1)
 app.use(session({
     secret: process.env.SESSION_SECRET || 'fallback_secret_change_me',
@@ -427,6 +433,13 @@ app.get(['/research-studio.html', '/di/research-studio.html'], (req, res) => {
     return res.status(410).send('Research Studio has been deprecated in the GLP portal.');
 });
 
+// Share Out admin page: 404 unless the flag is on; non-PI users are sent to login.
+app.get(['/share-out.html', '/di/share-out.html'], (req, res, next) => {
+    if (!require('./server/shareOut').policy.isEnabled()) return res.status(404).send('Not found');
+    if (!req.session.user || req.session.user.role !== 'pi') return res.redirect(302, '/di/access.html');
+    res.set('Cache-Control', 'no-store');
+    next();
+});
 app.use('/di', express.static(path.join(__dirname, 'public')));
 
 // Site root -> portal entry page. Relative Location, so each hostname (custom
@@ -22741,6 +22754,10 @@ app.use('/api/group-meetings', groupMeetings.createGroupMeetingsRouter({
 groupMeetings.ensureSchemaIfEnabled(pool).catch(() =>
     console.error('[STARTUP] group-meetings schema ensure failed')
 );
+
+// Share Out R1.0 admin API (PI only; 404 while SHARE_OUT_ENABLED is off).
+app.use('/api/share-out', shareOut.admin);
+shareOut.ensureSchemaIfEnabled().catch(e => console.error('[STARTUP] share-out schema ensure failed:', e && e.message));
 
 // NAT-Lab Notify (N1 + N2) — see server/notifyCenter.js. PI only. Nothing is sent
 // unless RESEND_API_KEY + NOTIFY_FROM are configured AND NOTIFY_SENDING_ENABLED=true;
