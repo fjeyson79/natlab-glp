@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Share Out · NAT-Lab Portal</title>
+<style>
+:root{--g:#166534;--g2:#15803d;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--bg:#f7f8f7;--red:#b91c1c;--amb:#b45309}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--g),var(--g2));color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px}
+header h1{font-size:18px;margin:0;font-weight:650}header a{color:#dcfce7;text-decoration:none;font-size:13px;margin-left:auto}
+main{max-width:1200px;margin:0 auto;padding:20px;display:grid;grid-template-columns:360px 1fr;gap:20px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:15px;margin:0 0 12px}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px;font-weight:600}
+input[type=text],input[type=datetime-local]{width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:7px;font:inherit}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid #d1d5db;background:#fff;border-radius:7px;padding:7px 12px;font:inherit;cursor:pointer}
+.btn:hover{border-color:#9ca3af}.btn.pri{background:var(--g);border-color:var(--g);color:#fff}.btn.dan{color:var(--red);border-color:#fecaca}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.hint{font-size:12px;color:var(--mut)}.ok{color:var(--g)}.err{color:var(--red)}
+.list .it{padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;cursor:pointer}
+.list .it.sel{border-color:var(--g);box-shadow:0 0 0 2px #dcfce7}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;background:#f3f4f6;color:#374151}
+.pill.PUBLISHED{background:#dcfce7;color:#166534}.pill.REVOKED,.pill.expired{background:#fee2e2;color:#991b1b}.pill.DRAFT{background:#fef3c7;color:#92400e}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:13px}.kv div:nth-child(odd){color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:8px 0 14px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:10px}.stat b{display:block;font-size:20px}.stat span{font-size:12px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+.prog{height:6px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;width:0;background:var(--g)}
+code{font-size:12px;word-break:break-all}.qr svg{width:180px;height:180px}
+.sec{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header><h1>Share Out</h1><span class="hint" style="color:#dcfce7">PI-only external sharing</span><a href="pi-dashboard.html">← PI Dashboard</a></header>
+<main>
+  <section>
+    <div class="card">
+      <h2>New share link</h2>
+      <label>Title *</label><input type="text" id="nTitle" maxlength="200">
+      <label>Subtitle</label><input type="text" id="nSub" maxlength="300">
+      <label>Custom URL alias *</label>
+      <div class="row"><span class="hint" id="baseLbl"></span><input type="text" id="nAlias" maxlength="48" style="flex:1;min-width:120px"></div>
+      <div class="row" style="margin-top:6px"><button class="btn" id="bCheck">Check availability</button><button class="btn" id="bSuggest">Suggest</button></div>
+      <div class="hint" id="aliasMsg"></div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="bCreate">Create draft</button></div>
+      <div class="hint err" id="createMsg"></div>
+    </div>
+    <div class="card list" style="margin-top:16px"><h2>Links</h2><div id="list" class="hint">Loading…</div></div>
+  </section>
+  <section class="card" id="detail"><p class="hint">Select or create a link.</p></section>
+</main>
+<script>
+(function(){
+const $=s=>document.querySelector(s), api=(p,o={})=>fetch('/api/share-out'+p,Object.assign({credentials:'same-origin',headers:{'Content-Type':'application/json'}},o)).then(async r=>{const j=r.headers.get('content-type')?.includes('json')?await r.json():{};if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j});
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>d?new Date(d).toLocaleString():'—', mb=b=>b?(b/1048576).toFixed(1)+' MB':'—';
+let BASE='',sel=null,poll=null;
+api('/status').then(s=>{BASE=s.public_base;$('#baseLbl').textContent=BASE+'/';if(!s.r2)$('#createMsg').textContent='R2 storage is not configured on this server.'}).catch(e=>{document.body.innerHTML='<p style="padding:40px">'+esc(e.message)+'</p>'});
+$('#bCheck').onclick=()=>api('/alias-check?alias='+encodeURIComponent($('#nAlias').value)).then(r=>{$('#aliasMsg').className='hint '+(r.available?'ok':'err');$('#aliasMsg').textContent=r.available?'Available':r.message});
+$('#bSuggest').onclick=()=>api('/alias-suggest?title='+encodeURIComponent($('#nTitle').value)).then(r=>{$('#nAlias').value=r.alias;$('#bCheck').click()});
+$('#bCreate').onclick=()=>api('/links',{method:'POST',body:JSON.stringify({title:$('#nTitle').value,subtitle:$('#nSub').value,alias:$('#nAlias').value})}).then(r=>{$('#createMsg').textContent='';['#nTitle','#nSub','#nAlias'].forEach(s=>$(s).value='');$('#aliasMsg').textContent='';load(r.link.id)}).catch(e=>$('#createMsg').textContent=e.message);
+
+function load(selectId){api('/links').then(r=>{
+  if(selectId)sel=selectId;
+  $('#list').innerHTML=r.links.length?r.links.map(l=>`<div class="it ${l.id===sel?'sel':''}" data-id="${l.id}"><div class="row"><b>${esc(l.title)}</b><span class="pill ${l.status==='PUBLISHED'&&l.effective!=='ok'?l.effective:l.status}">${l.status==='PUBLISHED'&&l.effective!=='ok'?l.effective.toUpperCase():l.status}</span></div><div class="hint">/${esc(l.alias)} · ${l.media_kind?l.media_kind.toUpperCase():'no file'} · ${l.views} views</div></div>`).join(''):'<span class="hint">No links yet.</span>';
+  document.querySelectorAll('.it').forEach(e=>e.onclick=()=>{sel=e.dataset.id;load();});
+  if(sel)show(sel);
+}).catch(e=>$('#list').textContent=e.message)}
+
+function show(id){api('/links/'+id).then(({link:l})=>{
+  clearTimeout(poll); if(l.media_state==='VERIFYING'||l.thumb_state==='VERIFYING')poll=setTimeout(()=>load(),2500);
+  const locked=!!l.published_at, url=l.public_url, exp=l.expires_at?new Date(new Date(l.expires_at)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
+  $('#detail').innerHTML=`<div class="row"><h2 style="margin:0">${esc(l.title)}</h2><span class="pill ${l.status}">${l.status}</span></div>
+  <p class="hint" style="margin:4px 0 12px"><code>${esc(url)}</code></p>
+  <div class="row"><button class="btn" id="dCopy">Copy link</button><button class="btn" id="dPrev" ${l.media_state!=='READY'?'disabled':''}>Preview</button>
+   ${l.status==='PUBLISHED'?'<button class="btn dan" id="dRevoke">Revoke</button>':'<button class="btn pri" id="dPub" '+(l.media_state!=='READY'?'disabled':'')+'>'+(l.status==='REVOKED'?'Re-publish':'Publish')+'</button>'}
+   <button class="btn dan" id="dDel">Delete</button></div>
+  <div class="hint" id="dMsg"></div>
+  <div class="sec"><h2>Content</h2><div class="kv">
+   <div>File</div><div>${l.media_kind?esc(l.media_original_name||'')+' · '+l.media_kind.toUpperCase()+' · '+mb(l.media_size):'—'}</div>
+   <div>State</div><div>${l.media_state}${l.media_reject_reason?' ('+esc(l.media_reject_reason)+')':''}</div>
+   <div>SHA-256</div><div><code>${l.media_sha256||'—'}</code></div>
+   <div>Thumbnail</div><div>${l.thumb_state}</div></div>
+   ${locked?'<p class="hint">Published content is an immutable snapshot. Create a new link for a new version.</p>':`<label>Upload PDF or MP4</label><input type="file" id="fMedia" accept="application/pdf,video/mp4,.pdf,.mp4">`}
+   <label>Optional thumbnail (JPEG/PNG/WebP, used for link previews and video poster)</label><input type="file" id="fThumb" accept="image/jpeg,image/png,image/webp">
+   <div class="prog"><i id="pBar"></i></div><div class="hint" id="upMsg"></div></div>
+  <div class="sec"><h2>Settings</h2>
+   <label>Title</label><input type="text" id="eTitle" value="${esc(l.title)}" maxlength="200">
+   <label>Subtitle</label><input type="text" id="eSub" value="${esc(l.subtitle||'')}" maxlength="300">
+   <label>Alias ${locked?'(locked after publication)':''}</label><input type="text" id="eAlias" value="${esc(l.alias)}" ${locked?'disabled':''} maxlength="48">
+   <label>Expiration (optional)</label><input type="datetime-local" id="eExp" value="${exp}">
+   <label><input type="checkbox" id="eDl" ${l.allow_download?'checked':''}> Show download option</label>
+   <label><input type="checkbox" id="eNt" ${l.notify_first_access?'checked':''}> E-mail me on first access (requires SHARE_OUT_NOTIFY_ENABLED)</label>
+   <div class="row" style="margin-top:10px"><button class="btn pri" id="eSave">Save settings</button><span class="hint" id="eMsg"></span></div></div>
+  <div class="sec"><h2>QR code</h2><div class="qr" id="qr"></div><a class="btn" href="/api/share-out/links/${l.id}/qr.svg" download="${esc(l.alias)}-qr.svg">Download SVG</a></div>
+  <div class="sec"><h2>Engagement</h2><div id="an" class="hint">Loading…</div></div>
+  <div class="sec"><h2>Audit trail</h2><div id="au" class="hint">Loading…</div></div>`;
+  const msg=(t,ok)=>{$('#dMsg').className='hint '+(ok?'ok':'err');$('#dMsg').textContent=t};
+  $('#dCopy').onclick=()=>navigator.clipboard.writeText(url).then(()=>msg('Copied',1));
+  $('#dPrev').onclick=()=>window.open('/api/share-out/links/'+l.id+'/preview','_blank');
+  if($('#dPub'))$('#dPub').onclick=()=>{if(!confirm('Confirm: this content is cleared for PUBLIC release and contains no confidential SOPs or DATA. Anyone with the link can view it.'))return;api('/links/'+l.id+'/publish',{method:'POST',body:JSON.stringify({cleared_for_public:true})}).then(()=>load()).catch(e=>msg(e.message))};
+  if($('#dRevoke'))$('#dRevoke').onclick=()=>{if(confirm('Revoke this link? New views will be refused immediately.'))api('/links/'+l.id+'/revoke',{method:'POST',body:'{}'}).then(()=>load()).catch(e=>msg(e.message))};
+  $('#dDel').onclick=()=>{if(confirm('Delete this link and its stored files? The alias stays reserved and cannot be reused.'))api('/links/'+l.id,{method:'DELETE'}).then(()=>{sel=null;$('#detail').innerHTML='<p class="hint">Deleted.</p>';load()}).catch(e=>msg(e.message))};
+  $('#eSave').onclick=()=>{const b={title:$('#eTitle').value,subtitle:$('#eSub').value,allow_download:$('#eDl').checked,notify_first_access:$('#eNt').checked,expires_at:$('#eExp').value?new Date($('#eExp').value).toISOString():null};if(!locked)b.alias=$('#eAlias').value;api('/links/'+l.id,{method:'PATCH',body:JSON.stringify(b)}).then(()=>load()).catch(e=>{$('#eMsg').className='hint err';$('#eMsg').textContent=e.message})};
+  const up=(field,f)=>{if(!f)return;$('#upMsg').textContent='Authorizing…';api('/links/'+l.id+'/upload-url',{method:'POST',body:JSON.stringify({field,content_type:f.type,size:f.size,filename:f.name})}).then(u=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('PUT',u.upload_url);x.setRequestHeader('Content-Type',u.headers['Content-Type']);x.upload.onprogress=e=>{if(e.lengthComputable)$('#pBar').style.width=(e.loaded/e.total*100)+'%'};x.onload=()=>x.status<300?res():rej(new Error('Storage upload failed (HTTP '+x.status+')'));x.onerror=()=>rej(new Error('Storage upload failed (network/CORS)'));$('#upMsg').textContent='Uploading directly to private storage…';x.send(f)})).then(()=>api('/links/'+l.id+'/upload-complete',{method:'POST',body:JSON.stringify({field})})).then(()=>{$('#upMsg').textContent='Verifying checksum and file type…';load()}).catch(e=>{$('#upMsg').className='hint err';$('#upMsg').textContent=e.message;load()})};
+  if($('#fMedia'))$('#fMedia').onchange=e=>up('media',e.target.files[0]);
+  $('#fThumb').onchange=e=>up('thumb',e.target.files[0]);
+  fetch('/api/share-out/links/'+l.id+'/qr.svg',{credentials:'same-origin'}).then(r=>r.text()).then(t=>{$('#qr').innerHTML=t.startsWith('<svg')?t:''});
+  api('/links/'+l.id+'/analytics').then(a=>{const t=a.totals;$('#an').innerHTML=`<div class="stats">
+   <div class="stat"><b>${t.page_views}</b><span>Page views (likely human)</span></div><div class="stat"><b>${t.unique_sessions}</b><span>Est. unique sessions</span></div>
+   <div class="stat"><b>${t.bot_previews}</b><span>Bot / link previews</span></div><div class="stat"><b>${t.video_starts}</b><span>Video plays started</span></div>
+   <div class="stat"><b>${Math.round(t.watch_seconds/60)} min</b><span>Total viewing time</span></div><div class="stat"><b>${Math.round(t.avg_completion)}%</b><span>Avg. completion (${t.completed} ≥90%)</span></div>
+   <div class="stat"><b>${t.pdf_views}</b><span>PDF views</span></div><div class="stat"><b>${t.downloads}</b><span>Download requests</span></div>
+   <div class="stat"><b style="font-size:13px">${fmt(t.last_access)}</b><span>Last access</span></div></div>
+   <p class="hint">Devices: ${a.devices.map(d=>esc(d.device)+' '+d.n).join(' · ')||'—'} &nbsp;|&nbsp; Countries: ${a.countries.map(c=>esc(c.country)+' '+c.n).join(' · ')||'—'}<br>Anonymous visitors are not identified. Sessions are per browser tab, no cookies or fingerprinting. Retention ${a.retention_days} days.</p>
+   <table><tr><th>Time</th><th>Event</th><th>Session</th><th>Device</th><th>Country</th><th>Value</th></tr>${a.recent.map(e=>`<tr><td>${fmt(e.created_at)}</td><td>${esc(e.event_type)}${e.is_bot?' <span class="pill">bot</span>':''}</td><td>${esc(e.session||'')}</td><td>${esc(e.device||'')}</td><td>${esc(e.country||'')}</td><td>${e.value_num??''}</td></tr>`).join('')}</table>`}).catch(e=>$('#an').textContent=e.message);
+  api('/links/'+l.id+'/audit').then(a=>{$('#au').innerHTML='<table>'+a.audit.map(x=>`<tr><td>${fmt(x.created_at)}</td><td>${esc(x.action)}</td><td>${esc(x.actor_id)}</td><td><code>${esc(x.detail?JSON.stringify(x.detail):'')}</code></td></tr>`).join('')+'</table>'});
+}).catch(e=>$('#detail').innerHTML='<p class="err">'+esc(e.message)+'</p>')}
+load();
+})();
+</script>
+</body>
+</html>

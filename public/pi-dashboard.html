@@ -2020,6 +2020,9 @@
         <button class="tab-btn" data-tab="purchases-inventory">Inventory</button>
         <button class="tab-btn" data-tab="backup">Backup</button>
         <button class="tab-btn" data-tab="oligo-id" onclick="window.location.href='oligo-id.html'">Oligo-ID</button>
+        <button class="tab-btn" data-tab="share-out" id="soTabBtn" style="display:none;" onclick="window.location.href='share-out.html'">Share Out</button>
+        <script>/* Share Out R1.0: shown only when the PI-only API answers (flag on). */
+        fetch('/api/share-out/status',{credentials:'same-origin'}).then(function(r){if(r.ok)document.getElementById('soTabBtn').style.display='';}).catch(function(){});</script>
     </div>
 
     <!-- ==================== DASHBOARD TAB ==================== -->
