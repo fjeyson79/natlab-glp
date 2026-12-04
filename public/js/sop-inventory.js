@@ -148,8 +148,43 @@
         frame.title = 'SOP document';
         frame.setAttribute('allow', 'fullscreen');
         frame.setAttribute('allowfullscreen', '');
-        wrap.appendChild(bar); wrap.appendChild(frame);
+        var failed = el('div', 'sopv-failed', 'This SOP could not be opened. You may not have access to it, or it is temporarily unavailable. Return to the inventory and try again later.');
+        failed.setAttribute('role', 'alert');
+        failed.hidden = true;
+        wrap.appendChild(bar); wrap.appendChild(failed); wrap.appendChild(frame);
         document.body.appendChild(wrap);
+
+        // The stock PDF.js toolbar stays (page navigation, zoom, presentation/full
+        // screen, print, download). Only the annotation-editing tools are hidden so
+        // a download from this viewer is always the approved document as stored.
+        function hideEditingTools() {
+            try {
+                var d = frame.contentDocument;
+                if (!d || !d.head || d.getElementById('sopvViewerStyle')) return;
+                var st = d.createElement('style');
+                st.id = 'sopvViewerStyle';
+                st.textContent = '#editorModeButtons,#editorModeSeparator{display:none!important}';
+                d.head.appendChild(st);
+            } catch (_) { /* same-origin expected; ignore otherwise */ }
+        }
+
+        // PDF.js announces itself to the embedding page ("webviewerloaded", before it
+        // initializes); only events from this overlay's iframe are handled. A load
+        // failure (e.g. 401/403/404 from the authorized route) is shown as a message
+        // instead of an empty viewer. No retries.
+        document.addEventListener('webviewerloaded', function (e) {
+            var src = e.detail && e.detail.source;
+            if (!src || src !== frame.contentWindow) return;
+            try {
+                var app = src.PDFViewerApplication;
+                app.initializedPromise.then(function () {
+                    hideEditingTools();
+                    app.eventBus.on('documenterror', function () {
+                        if (frame.contentWindow === src && !wrap.hidden) failed.hidden = false;
+                    });
+                });
+            } catch (_) { /* viewer still works; only the friendly error message is lost */ }
+        });
 
         var lastFocus = null;
         function open(sop, opener) {
@@ -157,6 +192,8 @@
             title.textContent = sop.title || 'SOP';
             title.title = sop.title || '';
             sub.textContent = (sop.researcher || '—') + ' · Approved ' + formatDate(sop.approved_at);
+            failed.hidden = true;
+            frame.onload = hideEditingTools;
             frame.src = viewerSrc(sop.submission_id);   // the only document request
             wrap.hidden = false;
             back.focus();
@@ -164,6 +201,8 @@
         function close() {
             if (wrap.hidden) return;
             wrap.hidden = true;
+            failed.hidden = true;
+            frame.onload = null;
             frame.src = 'about:blank';                   // release the document and PDF.js instance
             var f = lastFocus; lastFocus = null;
             if (f && f.isConnected && f.focus) f.focus({ preventScroll: true });
@@ -241,14 +280,17 @@
                 var box = el('div', 'sopv-rows');
                 rows.forEach(function (sop) {
                     var row = el('div', 'sop-row');
-                    var t = el('span', 'sop-col-title', sop.title || '(untitled)');
-                    t.title = sop.title || '';
+                    var t = el('button', 'sop-col-title sopv-title', sop.title || '(untitled)');
+                    t.type = 'button';
+                    t.title = 'View ' + (sop.title || 'SOP');
+                    t.dataset.sopvOpen = sop.submission_id;
                     var seq = el('span', 'sopv-seq', seqLabel(sop));
                     seq.title = SEQ_TOOLTIP;
                     var action = el('span', 'sop-col-action');
-                    var view = el('button', 'sop-dl-btn', '\u2193 Download');
+                    var view = el('button', 'sop-dl-btn', 'View');
                     view.type = 'button';
                     view.dataset.sopvOpen = sop.submission_id;
+                    view.setAttribute('aria-label', 'View ' + (sop.title || 'SOP'));
                     action.appendChild(view);
                     row.appendChild(t);
                     row.appendChild(el('span', 'sop-col', sop.researcher || '—'));
@@ -295,7 +337,7 @@
             var btn = e.target.closest ? e.target.closest('[data-sopv-open]') : null;
             if (!btn || !list.contains(btn)) return;
             var sop = byId[btn.dataset.sopvOpen];
-            if (sop) root.location.href = fileUrl(sop.submission_id) + '?download=true';
+            if (sop) getViewer().open(sop, btn);
         });
 
         fillResearchers();
