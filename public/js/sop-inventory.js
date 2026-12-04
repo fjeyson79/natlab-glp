@@ -151,7 +151,12 @@
         var failed = el('div', 'sopv-failed', 'This SOP could not be opened. You may not have access to it, or it is temporarily unavailable. Return to the inventory and try again later.');
         failed.setAttribute('role', 'alert');
         failed.hidden = true;
+        // Focus sentinels (inside the fixed overlay, so focusing them never scrolls the page).
+        function sentinel() { var x = el('span', 'sopv-sentinel'); x.tabIndex = 0; x.setAttribute('aria-hidden', 'true'); return x; }
+        var startSentinel = sentinel(), endSentinel = sentinel();
+        wrap.appendChild(startSentinel);
         wrap.appendChild(bar); wrap.appendChild(failed); wrap.appendChild(frame);
+        wrap.appendChild(endSentinel);
         document.body.appendChild(wrap);
 
         // The stock PDF.js toolbar stays (page navigation, zoom, presentation/full
@@ -186,9 +191,10 @@
             } catch (_) { /* viewer still works; only the friendly error message is lost */ }
         });
 
-        var lastFocus = null;
+        var lastFocus = null, pageScroll = null;
         function open(sop, opener) {
             lastFocus = opener || document.activeElement;
+            pageScroll = [root.scrollX, root.scrollY];
             title.textContent = sop.title || 'SOP';
             title.title = sop.title || '';
             sub.textContent = (sop.researcher || '—') + ' · Approved ' + formatDate(sop.approved_at);
@@ -204,10 +210,20 @@
             failed.hidden = true;
             frame.onload = null;
             frame.src = 'about:blank';                   // release the document and PDF.js instance
-            var f = lastFocus; lastFocus = null;
+            var f = lastFocus; lastFocus = null; pageScroll = null;
             if (f && f.isConnected && f.focus) f.focus({ preventScroll: true });
         }
         back.addEventListener('click', close);
+        // Focus containment while open: Tab / Shift+Tab past either end of the viewer
+        // lands on a sentinel and returns to "Back to inventory". Fallback: focus that
+        // still reaches the page behind is returned, and the page scroll restored.
+        startSentinel.addEventListener('focus', function () { back.focus(); });
+        endSentinel.addEventListener('focus', function () { back.focus(); });
+        document.addEventListener('focusin', function (e) {
+            if (wrap.hidden || wrap.contains(e.target)) return;
+            if (pageScroll) root.scrollTo(pageScroll[0], pageScroll[1]);
+            back.focus({ preventScroll: true });
+        });
         document.addEventListener('keydown', function (e) {
             if (e.key !== 'Escape' || wrap.hidden) return;
             if (document.fullscreenElement) return;      // browser leaves full screen first
