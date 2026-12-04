@@ -420,6 +420,37 @@
             cursor: pointer;
         }
         .sop-dl-btn:hover { background: #1a365d; }
+        /* SOP-NAV 1.0: inventory toolbar + viewer overlay (public/js/sop-inventory.js) */
+        .sopv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .sopv-search { position: relative; flex: 1 1 260px; min-width: 200px; }
+        .sopv-search .sop-search-box { margin-bottom: 0; padding-right: 30px; }
+        .sopv-clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border: none; background: none; color: #666; font-size: 18px; line-height: 1; cursor: pointer; border-radius: 4px; }
+        .sopv-clear:hover, .sopv-clear:focus-visible { background: #eef2f7; color: #1a365d; }
+        .sopv-select { padding: 7px 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; background: white; max-width: 220px; }
+        .sopv-count { font-size: 12px; color: #666; white-space: nowrap; }
+        .sopv-status { font-size: 13px; color: #666; padding: 8px 0; }
+        .sopv-status.sopv-error { color: #dc3545; }
+        .sopv-empty { color: #666; text-align: center; padding: 20px; }
+        .sopv-rows { border: 1px solid #eee; border-radius: 6px; overflow: hidden; }
+        .sopv-title { background: none; border: none; padding: 0; text-align: left; font: inherit; font-weight: 600; color: #1a365d; cursor: pointer; }
+        .sopv-title:hover, .sopv-title:focus-visible { text-decoration: underline; color: #2d5a87; }
+        .sopv-seq { flex: 0 0 auto; color: #999; font-size: 12px; cursor: help; }
+        .sopv-viewer { position: fixed; inset: 0; z-index: 10050; display: flex; flex-direction: column; background: #f1f3f5; }
+        .sopv-viewer[hidden] { display: none; }
+        .sopv-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: #1a365d; color: white; flex: 0 0 auto; }
+        .sopv-back { flex: 0 0 auto; padding: 6px 12px; border: 1px solid rgba(255,255,255,0.6); border-radius: 4px; background: transparent; color: white; font-size: 13px; cursor: pointer; }
+        .sopv-back:hover, .sopv-back:focus-visible { background: rgba(255,255,255,0.15); }
+        .sopv-meta { min-width: 0; }
+        .sopv-vtitle { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sopv-vsub { font-size: 12px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sopv-frame { flex: 1 1 auto; width: 100%; border: 0; background: white; }
+        @media (max-width: 600px) {
+            .sopv-select { flex: 1 1 45%; max-width: none; }
+            .sop-row { flex-wrap: wrap; gap: 4px 12px; }
+            .sop-row .sop-col-title { flex: 1 1 100%; white-space: normal; }
+            .sop-row .sop-col { flex: 0 1 auto; }
+            .sopv-back { padding: 6px 8px; }
+        }
 
         /* Responsive */
         @media (max-width: 900px) {
@@ -899,7 +930,7 @@
         <div class="panel full-width-panel">
             <div class="panel-header">
                 <h2><span class="icon">&#128218;</span> Group Documents</h2>
-                <button onclick="loadGroupDocuments()" style="padding:5px 10px;font-size:12px;cursor:pointer;border:1px solid #ddd;border-radius:4px;background:white;">Refresh</button>
+                <button onclick="gdRefresh()" style="padding:5px 10px;font-size:12px;cursor:pointer;border:1px solid #ddd;border-radius:4px;background:white;">Refresh</button>
             </div>
             <div class="panel-content">
                 <div id="gdViewToggle" class="category-filter" style="margin-bottom:10px;">
@@ -1657,6 +1688,7 @@
     <!-- Group Meetings (R2): GLP Vision presentation mode + shared workspace -->
     <script src="/js/presentation-mode.js"></script>
     <script src="/js/group-meetings.js"></script>
+    <script src="/js/sop-inventory.js"></script>
     <script>
         let currentUserRole = null;
           let currentUserId = null;
@@ -2726,7 +2758,14 @@ credentials: 'include'
         // SOP INVENTORY (Group Documents toggle)
         // =====================================================
         let gdCurrentView = 'docs';
-        let sopInventoryData = [];
+        let sopInventory = null;   // SOP-NAV 1.0: public/js/sop-inventory.js (client-side search + PDF.js viewer)
+
+        function sopInventoryInstance() {
+            if (!sopInventory && window.SopInventory) {
+                sopInventory = window.SopInventory.mount(document.getElementById('sopInventoryContainer'));
+            }
+            return sopInventory;
+        }
 
         function gdSwitchView(view, btn) {
             gdCurrentView = view;
@@ -2739,7 +2778,8 @@ credentials: 'include'
             if (view === 'sop-inventory') {
                 docsContainer.style.display = 'none';
                 sopContainer.style.display = 'block';
-                loadSopInventory();
+                const inv = sopInventoryInstance();
+                if (inv) inv.show();   // loads once; re-fetches only when stale
             } else if (view === 'templates') {
                 sopContainer.style.display = 'none';
                 docsContainer.style.display = 'block';
@@ -2751,52 +2791,11 @@ credentials: 'include'
             }
         }
 
-        async function loadSopInventory() {
-            const container = document.getElementById('sopInventoryContainer');
-            container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading SOP inventory...</div>';
-            try {
-                const resp = await fetch('/api/di/sop-inventory', { credentials: 'include' });
-                if (!resp.ok) throw new Error('Failed to load');
-                const data = await resp.json();
-                sopInventoryData = data.sops || [];
-                renderSopInventory('');
-            } catch (err) {
-                console.error('SOP inventory error:', err);
-                container.innerHTML = '<p style="color:#dc3545;text-align:center;">Error loading SOP inventory</p>';
-            }
-        }
-
-        function renderSopInventory(query) {
-            const container = document.getElementById('sopInventoryContainer');
-            const q = (query || '').toLowerCase();
-            const filtered = sopInventoryData.filter(s => {
-                if (!q) return true;
-                return (s.title || '').toLowerCase().includes(q) ||
-                       (s.researcher || '').toLowerCase().includes(q) ||
-                       ('version ' + s.version).toLowerCase().includes(q);
-            });
-
-            let html = '<input class="sop-search-box" type="text" placeholder="Search SOP, researcher, version..." oninput="renderSopInventory(this.value)"';
-            if (q) html += ` value="${escapeHtml(q)}"`;
-            html += '>';
-
-            if (filtered.length === 0) {
-                html += '<p style="color:#666;text-align:center;padding:20px;">No approved SOPs found</p>';
-            } else {
-                html += '<div style="border:1px solid #eee;border-radius:6px;overflow:hidden;">';
-                filtered.forEach(sop => {
-                    const date = sop.approved_at ? new Date(sop.approved_at).toLocaleDateString('sv-SE') : '—';
-                    html += `<div class="sop-row">
-                        <span class="sop-col-title" title="${escapeHtml(sop.title)}">${escapeHtml(sop.title)}</span>
-                        <span class="sop-col">${escapeHtml(sop.researcher)}</span>
-                        <span class="sop-col">Version ${sop.version}</span>
-                        <span class="sop-col">Approved ${date}</span>
-                        <span class="sop-col-action"><button class="sop-dl-btn" onclick="downloadGroupDoc('${sop.download_url}')">&#8595; Download</button></span>
-                    </div>`;
-                });
-                html += '</div>';
-            }
-            container.innerHTML = html;
+        // Panel Refresh: SOP view re-fetches the inventory (query/filters kept); otherwise group documents.
+        function gdRefresh() {
+            const inv = gdCurrentView === 'sop-inventory' ? sopInventoryInstance() : null;
+            if (inv) inv.refresh();
+            else loadGroupDocuments();
         }
 
         function escapeHtml(text) {
