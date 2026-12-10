@@ -235,7 +235,7 @@ function create({ env = process.env, audit }) {
                 allowed(['id', 'laboratory_name', 'domain', 'notes', 'ownership', 'status']);
                 if (!ID.test(b.id || '')) e.push('id'); if (b.laboratory_name !== undefined && !reg.NAME.test(b.laboratory_name)) e.push('laboratory_name');
                 if (b.domain !== undefined && b.domain !== null && !DOMAIN.test(b.domain)) e.push('domain'); if (b.ownership !== undefined && !OWNERSHIP.includes(b.ownership)) e.push('ownership');
-                if (b.status !== undefined && !['planned', 'operational', 'transfer-pending', 'transferred', 'decommissioned'].includes(b.status)) e.push('status');
+                if (b.status !== undefined && !['planned', 'decommissioned'].includes(b.status)) e.push('status (installation states come only from installer registrations)');
                 if (b.notes !== undefined && (typeof b.notes !== 'string' || b.notes.length > 4000)) e.push('notes'); break;
             case 'installation.import-registration':
                 allowed(['registration']); e.push(...reg.validateRegistration(b.registration)); break;
