@@ -28,6 +28,22 @@ const STANDARD_PROFILE = {
 const CHANGE_TYPES = ['installation.plan', 'installation.update', 'installation.import-registration', 'installation.record-distribution', 'installation.confirm-version', 'installation.record-upgrade', 'release.status'];
 const OWNERSHIP = ['software-owner', 'transfer-pending', 'laboratory'];
 const DOMAIN = reg.DOMAIN;
+// A laboratory's health answer is a few hundred bytes. Read at most this much
+// and cancel the stream beyond it, so a hostile endpoint cannot exhaust memory.
+const HEALTH_MAX_BYTES = 65536;
+async function readCapped(r, max) {
+    if (Number(r.headers.get('content-length')) > max) throw new Error('answer too large');
+    const reader = r.body.getReader(), parts = [];
+    let n = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        n += value.byteLength;
+        if (n > max) { await reader.cancel().catch(() => {}); throw new Error('answer too large'); }
+        parts.push(value);
+    }
+    return Buffer.concat(parts).toString('utf8');
+}
 
 function create({ env = process.env, audit }) {
     const lib = r2lib.create(env);
@@ -131,7 +147,9 @@ function create({ env = process.env, audit }) {
             if (!rel) return bad(res, 'Not found', 404);
             if (!rel.signature.valid) { audit(req, 'release.download', 'refused', { id: rel.id, name, reason: 'does not verify' }); return bad(res, 'This release does not verify: ' + rel.signature.errors.join('; '), 409); }
             const listed = rel.files.find(f => f.name === name);
-            if (!listed && !['SIGNATURE.json', 'SHA256SUMS', 'signing-key.json'].includes(name)) return bad(res, 'Not found', 404);
+            // Unlisted files are served only if they are the signed documents themselves
+            // (verified on read). Everything else must carry a SHA256SUMS hash.
+            if (!listed && !['SIGNATURE.json', 'SHA256SUMS'].includes(name)) return bad(res, 'Not found', 404);
             return sendObject(req, res, releases.prefix(cls, version) + name, name, listed ? listed.sha256 : null, { id: rel.id, key_class: rel.signature.key_class });
         });
         router.get('/releases/:cls/:version/evidence/:name', async (req, res) => {
@@ -184,8 +202,7 @@ function create({ env = process.env, audit }) {
             try {
                 const r = await fetch(`https://${i.domain}/api/glp-room/health`, { redirect: 'manual', signal: AbortSignal.timeout(6000), headers: { accept: 'application/json' } });
                 if (r.status !== 200) return bad(res, `The laboratory answered HTTP ${r.status}.`, 502);
-                const txt = (await r.text()).slice(0, 65536);
-                const h = JSON.parse(txt);
+                const h = JSON.parse(await readCapped(r, HEALTH_MAX_BYTES));
                 const out = { software_version: releases.VERSION_RE.test(h.software_version || '') ? h.software_version : null, schema_version: Number.isInteger(h.schema_version) ? h.schema_version : null,
                     install_fingerprint: /^[0-9a-f]{16}$/.test(h.install_fingerprint || '') ? h.install_fingerprint : null, deployment_class: ['production', 'validation'].includes(h.deployment_class) ? h.deployment_class : null, checked_at: new Date().toISOString() };
                 out.fingerprint_matches = !i.install_fingerprint || i.install_fingerprint === out.install_fingerprint;
@@ -267,4 +284,4 @@ function create({ env = process.env, audit }) {
     return { mount: (router) => { mount(router); router.use((err, req, res, next) => { if (res.headersSent) return res.destroy(); bad(res, err.message || 'error', err.status || 500); }); }, agentRouter: agent.router, _agent: agent, _lib: lib, validateChange };
 }
 
-module.exports = { create, STANDARD_PROFILE, CHANGE_TYPES };
+module.exports = { create, STANDARD_PROFILE, CHANGE_TYPES, readCapped, HEALTH_MAX_BYTES };

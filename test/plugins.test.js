@@ -52,7 +52,7 @@ function mkRelease(objects, key, cls, version, { status_events, evidence = [] } 
     const signed = { usage: 'release', key_id: key.entry.key_id, signed_at: new Date().toISOString(), version, artifact: { sha256: sha(artifact) }, files: { SHA256SUMS: sha(sums), 'manifest.json': sha(manifest) } };
     const sig = Buffer.from(JSON.stringify({ signed, signature: crypto.sign(null, Buffer.from(releases.canonical(signed)), key.privateKey).toString('base64') }));
     const p = `releases/${cls}/${version}/`;
-    for (const [n, b] of [[file, artifact], ['manifest.json', manifest], [ifile, installer], ['SHA256SUMS', sums], ['SIGNATURE.json', sig]]) objects.set(p + n, b);
+    for (const [n, b] of [[file, artifact], ['manifest.json', manifest], [ifile, installer], ['SHA256SUMS', sums], ['SIGNATURE.json', sig], ['signing-key.json', Buffer.from('{"unverified":true}')]]) objects.set(p + n, b);
     const ev = evidence.map(([name, body]) => { objects.set(`evidence/${cls}/${version}/${name}`, Buffer.from(body)); return { name, kind: 'validation', sha256: sha(Buffer.from(body)), bytes: body.length }; });
     return { class: cls, version, published_at: new Date().toISOString(), release_notes: 'Notes ' + version, capabilities_added: ['Capability of ' + version], status_events, evidence: ev, build_request_id: null, artifact, file };
 }
@@ -178,6 +178,9 @@ test('downloads stream verified bytes; tampered or invalid releases are refused'
     // a file not listed in the signed checksums is not served
     r = await fetch(P.base + '/api/plugins/glp-room/releases/production/0.5.0-r05b3c/files/other.zip', { headers: as(OWNER) });
     assert.strictEqual(r.status, 404);
+    // present in R2 but not covered by SHA256SUMS (signing-key.json): not served
+    r = await fetch(P.base + '/api/plugins/glp-room/releases/production/0.5.0-r05b3c/files/signing-key.json', { headers: as(OWNER) });
+    assert.strictEqual(r.status, 404);
     r = await fetch(P.base + '/api/plugins/glp-room/releases/production/..%2F..%2Fregistry/files/x', { headers: as(OWNER) });
     assert.strictEqual(r.status, 404);
     // the object is altered in R2 after signing: the download never completes
@@ -286,4 +289,23 @@ test('the portal module never writes to R2 and holds no signing or publisher mat
     const dir = path.join(__dirname, '..', 'server', 'plugins');
     const src = ['r2.js', 'index.js', 'glpRoom/index.js', 'glpRoom/releases.js', 'glpRoom/agent.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
     assert.doesNotMatch(src, /PutObjectCommand|DeleteObjectCommand|CopyObjectCommand|createPrivateKey|crypto\.sign\(|\bpool\b|require\('pg'\)/);
+});
+
+test('installation version check reads at most 64 KB of a laboratory answer (endless body refused)', async () => {
+    const srv = http.createServer((req, res) => {
+        if (req.url === '/small') return res.end('{"software_version":"0.5.0-r05b3c"}');
+        if (req.url === '/declared') { res.writeHead(200, { 'content-length': String(glpRoom.HEALTH_MAX_BYTES + 1) }); return res.end(); }
+        res.writeHead(200); const chunk = Buffer.alloc(16384, 0x20);
+        const pump = () => { while (res.write(chunk)) { /* fill */ } res.once('drain', pump); };
+        res.on('close', () => res.removeAllListeners('drain')); pump();
+    });
+    await new Promise(r => srv.listen(0, '127.0.0.1', r));
+    const base = 'http://127.0.0.1:' + srv.address().port;
+    try {
+        assert.strictEqual(await glpRoom.readCapped(await fetch(base + '/small'), glpRoom.HEALTH_MAX_BYTES), '{"software_version":"0.5.0-r05b3c"}');
+        await assert.rejects(glpRoom.readCapped(await fetch(base + '/declared'), glpRoom.HEALTH_MAX_BYTES), /too large/);
+        const before = process.memoryUsage().rss;
+        await assert.rejects(glpRoom.readCapped(await fetch(base + '/endless'), glpRoom.HEALTH_MAX_BYTES), /too large/);
+        assert.ok(process.memoryUsage().rss - before < 64 * 1024 * 1024, 'stream must be cancelled early');
+    } finally { srv.closeAllConnections(); srv.close(); }
 });
