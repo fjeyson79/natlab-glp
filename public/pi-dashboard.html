@@ -2023,6 +2023,11 @@
         <button class="tab-btn" data-tab="share-out" id="soTabBtn" style="display:none;" onclick="window.location.href='share-out.html'">Share Out</button>
         <script>/* Share Out R1.0: shown only when the PI-only API answers (flag on). */
         fetch('/api/share-out/status',{credentials:'same-origin'}).then(function(r){if(r.ok)document.getElementById('soTabBtn').style.display='';}).catch(function(){});</script>
+        <!-- @glp-room:exclude plugins begin -->
+        <button class="tab-btn" data-tab="plugins" id="plTabBtn" style="display:none;" onclick="window.location.href='/plugins/'">Plugins</button>
+        <script>/* Plugins: shown only to the configured software owner while PLUGINS_ENABLED is on. */
+        fetch('/api/plugins/status',{credentials:'same-origin'}).then(function(r){if(r.ok)document.getElementById('plTabBtn').style.display='';}).catch(function(){});</script>
+        <!-- @glp-room:exclude plugins end -->
     </div>
 
     <!-- ==================== DASHBOARD TAB ==================== -->

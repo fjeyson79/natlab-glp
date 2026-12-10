@@ -22773,6 +22773,18 @@ notifyCenter.ensureSchema().then(() => notifyCenter.recover()).catch(e =>
     console.error('[STARTUP] notify schema ensure failed:', e && e.message)
 );
 
+// NAT-Lab Plugins — see server/plugins/. Owner-only administrative extensions
+// (first plugin: GLP Room software creation and distribution, backed by the
+// private R2 release library). Every route answers 404 unless PLUGINS_ENABLED is
+// on and the signed-in user is a configured software owner. No table, volume,
+// service or background task. Optional by design: if the module cannot load,
+// the portal starts normally. Never distributed in GLP Room (rules drop this line).
+try {
+    const natlabPlugins = require('./server/plugins').createPlugins({ requireSameOrigin });
+    app.use('/api/plugins', natlabPlugins.api);
+    app.use('/plugins', natlabPlugins.pages);
+} catch (e) { console.error('[STARTUP] plugins unavailable (portal unaffected):', e && e.message); }
+
 app.listen(PORT, "0.0.0.0", async () => {
     console.log(`[STARTUP] Server listening on 0.0.0.0:${PORT} — port bound OK`);
 

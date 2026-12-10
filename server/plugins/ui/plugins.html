@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Plugins · NAT-Lab Portal</title>
+<style>
+:root{--g:#1a365d;--g2:#2d5a87;--ok:#166534;--ink:#111827;--mut:#6b7280;--line:#e2e8f0;--bg:#f0f2f5;--red:#b91c1c;--amb:#b45309}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--g),var(--g2));color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px}
+header h1{font-size:18px;margin:0;font-weight:650}header a{color:#dbeafe;text-decoration:none;font-size:13px;margin-left:auto}
+main{max-width:1280px;margin:0 auto;padding:20px;display:grid;grid-template-columns:240px 1fr;gap:20px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:15px;margin:0 0 12px}.card h3{font-size:13px;margin:16px 0 8px}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px;font-weight:600}
+input[type=text],input[type=email],select,textarea{width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:7px;font:inherit;background:#fff}
+textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid #d1d5db;background:#fff;border-radius:7px;padding:7px 12px;font:inherit;cursor:pointer;text-decoration:none;color:var(--ink);display:inline-block}
+.btn:hover{border-color:#9ca3af}.btn.pri{background:var(--g);border-color:var(--g);color:#fff}.btn:disabled{opacity:.5;cursor:not-allowed}.btn.sm{padding:3px 9px;font-size:12px}
+.hint{font-size:12px;color:var(--mut)}.ok{color:var(--ok)}.err{color:var(--red)}.warnc{color:var(--amb)}
+.plug{padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#fff}.plug.sel{border-color:var(--g2);box-shadow:0 0 0 2px #dbeafe}
+.plug b{display:block}.plug .hint{display:block}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 16px;flex-wrap:wrap}
+.tabs button{appearance:none;border:0;background:none;padding:8px 12px;font:inherit;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--g);border-bottom-color:var(--g);font-weight:600}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;background:#f3f4f6;color:#374151;white-space:normal;line-height:1.5}
+.pill.prod,.pill.COMPLETED,.pill.real,.pill.installed{background:#dcfce7;color:#166534}
+.pill.test,.pill.simulated,.pill.validation,.pill.awaiting_external,.pill.BUILDING,.pill.VALIDATING,.pill.QUEUED,.pill.REQUESTED,.pill.deprecated{background:#fef3c7;color:#92400e}
+.pill.invalid,.pill.FAILED,.pill.insecure,.pill.validation_failed,.pill.incomplete{background:#fee2e2;color:#991b1b}
+.pill.planned,.pill.dev{background:#e0e7ff;color:#3730a3}
+.kv{display:grid;grid-template-columns:190px 1fr;gap:4px 12px;font-size:13px}.kv>div:nth-child(odd){color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:4px 0 14px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff}.stat b{display:block;font-size:20px}.stat span{font-size:12px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600}
+.prog{height:6px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin-top:6px;max-width:320px}.prog i{display:block;height:100%;width:0;background:var(--g)}
+code{font-size:12px;word-break:break-all}
+.warn{border-left:3px solid var(--amb);background:#fffbeb;padding:8px 12px;border-radius:6px;margin:6px 0;font-size:13px}
+.note{border-left:3px solid var(--g2);background:#eff6ff;padding:8px 12px;border-radius:6px;margin:6px 0;font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+ul.tight{margin:4px 0;padding-left:18px}pre{background:#f9fafb;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:11px;max-height:300px;overflow:auto}
+.pill.PRODUCTION_AUTHORIZED,.pill.active,.pill.operational{background:#dcfce7;color:#166534}
+.pill.TEST_SIGNED,.pill.PUBLISHING,.pill.APPLYING,.pill.transfer-pending{background:#fef3c7;color:#92400e}
+.pill.INVALID,.pill.REFUSED{background:#fee2e2;color:#991b1b}
+.mac{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:14px;background:#fff}
+.mac i{width:10px;height:10px;border-radius:50%;background:#9ca3af;flex:none}.mac.on i{background:#16a34a}.mac.off i{background:#d97706}
+details{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0;background:#fff}summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<header><h1>Plugins</h1><span class="hint" style="color:#dbeafe">Software owner only · administrative extensions</span><a href="/pi-dashboard.html">← PI Dashboard</a></header>
+<main>
+  <aside><div class="hint" style="margin-bottom:8px">Plugins</div><div id="plugins" class="hint">Loading…</div></aside>
+  <section class="card" id="app"><p class="hint">Loading…</p></section>
+</main>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const api=(p,o={})=>fetch('/api/plugins'+p,Object.assign({credentials:'same-origin',headers:{'Content-Type':'application/json'}},o)).then(async r=>{const j=(r.headers.get('content-type')||'').includes('json')?await r.json():{};if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j});
+const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b)});
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>d?new Date(d).toLocaleString():'—', day=d=>d?new Date(d).toLocaleDateString():'—', short=h=>h?String(h).slice(0,12):'—', mb=b=>b==null?'—':(b/1048576).toFixed(1)+' MB';
+const AUTH={PRODUCTION_AUTHORIZED:'Production-authorized',TEST_SIGNED:'TEST-signed — never for laboratories',INVALID:'Does not verify'};
+const pill=(c,t)=>`<span class="pill ${esc(c)}">${esc(t??c)}</span>`;
+const G='/glp-room';
+let tab='overview', poll=null;
+
+function macBanner(a,need){
+  if(!a) return '';
+  if(a.ok) return `<div class="mac on"><i></i><div><b>Your Mac agent is connected</b><div class="hint">Last contact ${fmt(a.last_seen)}. Builds and registry changes run on your Mac.</div></div></div>`;
+  return `<div class="mac off"><i></i><div><b>${need?'Your Mac must be available for this step':'Your Mac agent is not connected'}</b><div class="hint">${esc(a.reason)}. Start it on your Mac when needed: <code>node tools/glp-room-agent.js</code> in glp-room-dist. It connects outward only and stops by itself when idle. Browsing releases, downloads and history do not need your Mac.</div></div></div>`;
+}
+
+async function loadPlugins(){
+  try{const s=await api('/status');$('#plugins').innerHTML=s.plugins.map(p=>`<div class="plug sel"><b>${esc(p.name)}</b><span class="hint">${esc(p.description)}</span>${p.enabled?'':'<span class="hint err">Disabled</span>'}</div>`).join('');
+    if(!s.plugins.some(p=>p.id==='glp-room'&&p.enabled)){$('#app').innerHTML='<p class="hint">The GLP Room plugin is disabled.</p>';return false}return true}
+  catch(e){$('#app').innerHTML=`<p class="err">${esc(e.message)}</p>`;return false}
+}
+function shell(){
+  const T=[['overview','Overview'],['new','Create new version'],['releases','Releases & history'],['builds','Builds'],['installations','Installations'],['config','Configuration']];
+  $('#app').innerHTML=`<h2>GLP Room</h2><div class="tabs">${T.map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')}</div><div id="view"><p class="hint">Loading…</p></div>`;
+  $('#app').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;shell()});
+  if(poll){clearInterval(poll);poll=null}
+  ({overview,new:newVersion,releases:releasesView,builds:buildsView,installations:installationsView,config:configView})[tab]().catch(e=>{$('#view').innerHTML=`<p class="err">${esc(e.message)}</p>`});
+}
+
+async function overview(){
+  const o=await api(G+'/overview');
+  $('#view').innerHTML=macBanner(o.agent,false)+(o.warnings||[]).map(w=>`<div class="warn">${esc(w)}</div>`).join('')+`
+  <div class="stats">
+   <div class="stat"><b>${esc(o.latest_release?o.latest_release.version:'—')}</b><span>Latest version ${o.latest_release?pill(o.latest_release.authorization,AUTH[o.latest_release.authorization]):''}</span></div>
+   <div class="stat"><b>${esc(o.production_release?o.production_release.version:'none')}</b><span>Current production release</span></div>
+   <div class="stat"><b>${o.releases_total}</b><span>Versions in the library${o.invalid_releases?` · <span class="err">${o.invalid_releases} not verifying</span>`:''}</span></div>
+   <div class="stat"><b>${o.installations.real}</b><span>Laboratory installations (${o.installations.confirmed} confirmed version)</span></div>
+   <div class="stat"><b>${o.pending}</b><span>Requests waiting for / running on your Mac</span></div>
+  </div>
+  <div class="note">The release library (private Cloudflare R2) is the only permanent record. This page reads it with a read-only credential and verifies every signature and checksum against your public trust keys before showing or serving a release.</div>`;
+}
+
+async function newVersion(){
+  const n=await api(G+'/new-version');
+  const a=n.agent, src=n.source;
+  let h=macBanner(a,true);
+  if(n.active_build) h+=`<div class="note">A build is in progress: ${esc(n.active_build.summary)} — see <b>Builds</b>.</div>`;
+  h+=`<div class="grid2"><div>
+   <label>Version</label><input type="text" id="nv-version" value="${esc(n.suggested_version)}" placeholder="x.y.z or x.y.z-tag">
+   <div class="hint">Existing: ${n.existing_versions.map(esc).join(', ')||'none'}. A published version is never replaced.</div>
+   <label>Source snapshot (approved, offered by your Mac)</label>
+   <div>${src&&src.commit?`<code>${esc(src.commit)}</code><div class="hint">${esc(src.label)} · ${esc(src.ref)} · ${esc(src.commit_date)}<br>${esc(src.subject)}</div>`:'<span class="hint">Available when your Mac agent is connected.</span>'}</div>
+   <label>Distribution profile</label><div><b>${esc(n.profile.name)}</b> <span class="hint">(${n.profiles.map(p=>esc(p.rules)).join(', ')||'rules from your Mac'})</span>
+   <ul class="tight">${n.profile.modules.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><div class="hint">Never included: ${n.profile.excluded.map(esc).join(', ')}.</div></div>
+  </div><div>
+   <label>Capabilities added compared with earlier versions (one per line)</label><textarea id="nv-caps" placeholder="e.g. Share Out supports …"></textarea>
+   <label>Release notes</label><textarea id="nv-notes" style="min-height:140px"></textarea>
+   <label><input type="checkbox" id="nv-ok"> I confirm this build. It is signed with the TEST key on my Mac and is <b>never</b> installable for a laboratory until I production-sign it offline.</label>
+   <div class="row" style="margin-top:10px"><button class="btn pri" id="nv-go" ${a&&a.ok&&src&&src.commit&&!n.active_build?'':'disabled'}>Create new version</button><span id="nv-msg" class="hint"></span></div>
+  </div></div>
+  <div class="note">What happens: your Mac builds the package and installer from the snapshot, runs every validation and security gate, signs with the TEST key and publishes the release, build log and evidence to the release library. Production signing is a separate offline step with your production key (<code>production-sign.sh</code>) — never through this page.</div>`;
+  $('#view').innerHTML=h;
+  $('#nv-go').onclick=async()=>{
+    const caps=$('#nv-caps').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    try{$('#nv-go').disabled=true;const r=await post(G+'/builds',{version:$('#nv-version').value.trim(),source_commit:src.commit,profile:n.profile.id,release_notes:$('#nv-notes').value,capabilities_added:caps,confirm:$('#nv-ok').checked});
+      $('#nv-msg').innerHTML=`<span class="ok">Queued (${esc(r.id)}).</span>`;setTimeout(()=>{tab='builds';shell()},700)}
+    catch(e){$('#nv-msg').innerHTML=`<span class="err">${esc(e.message)}</span>`;$('#nv-go').disabled=false}
+  };
+}
+
+function relCard(r){
+  const base=`/api/plugins${G}/releases/${encodeURIComponent(r.class)}/${encodeURIComponent(r.version)}`;
+  const dl=f=>r.signature.valid?`<a class="btn sm" href="${base}/files/${encodeURIComponent(f)}">Download</a>`:'';
+  return `<details ${r===window.__first?'open':''}><summary>${esc(r.version)} ${pill(r.class==='production'?'prod':'test',r.class.toUpperCase())} ${pill(r.authorization,AUTH[r.authorization])} ${pill(r.status)} <span class="hint">· created ${day(r.created_at)}</span></summary>
+  ${r.signature.valid?'':`<div class="warn">Refused: ${esc(r.signature.errors.join('; '))}</div>`}
+  ${r.status!=='active'?`<div class="warn">Marked ${esc(r.status)}: ${esc(r.status_reason)}</div>`:''}
+  <div class="kv" style="margin-top:8px">
+   <div>Version / class</div><div>${esc(r.version)} · ${esc(r.class)}${r.installable?' · <span class="ok">installable for laboratories</span>':' · <span class="warnc">not installable for laboratories</span>'}</div>
+   <div>Created / published</div><div>${fmt(r.created_at)} / ${fmt(r.published_at)}</div>
+   <div>Source commit</div><div><code>${esc(r.source_commit)}</code> ${esc(r.source_commit_date||'')}</div>
+   <div>Distribution tool commit</div><div><code>${esc(r.tool_commit)}</code> · rules ${esc(r.rules)} · ${esc(r.container)}</div>
+   <div>Schema compatibility</div><div>schema ${esc(r.schema_version)}${r.upgrade_from_schema_min!=null?` · upgrades from schema ≥ ${esc(r.upgrade_from_schema_min)}`:''}</div>
+   <div>Signature</div><div>${r.signature.valid?'<span class="ok">valid</span>':'<span class="err">invalid</span>'} · key <code>${esc(r.signature.key_id)}</code> (${esc(r.signature.key_class)}) ${esc(r.signature.key_label||'')}</div>
+   <div>Package</div><div>${r.artifact?`${esc(r.artifact.file)} · ${mb(r.artifact.bytes)} · sha256 <code>${esc(r.artifact.sha256)}</code> ${dl(r.artifact.file)}`:'—'}</div>
+   <div>Installer</div><div>${r.installer?`${esc(r.installer.file)} · v${esc(r.installer.version)} · sha256 <code>${esc(r.installer.sha256)}</code> ${dl(r.installer.file)}`:'—'}</div>
+   <div>Modules</div><div>${(r.module_ids||[]).map(esc).join(', ')||'—'}</div>
+   <div>Capabilities added</div><div>${r.capabilities_added.length?`<ul class="tight">${r.capabilities_added.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:'—'}</div>
+   <div>Authorization record</div><div>${r.authorization_record?esc(r.authorization_record):'—'}</div>
+  </div>
+  <h3>Release notes</h3><pre>${esc(r.release_notes||'—')}</pre>
+  <h3>Files, checksums and signature</h3><table><tr><th>File</th><th>SHA-256</th><th>Size</th><th></th></tr>${r.files.map(f=>`<tr><td>${esc(f.name)}</td><td><code>${esc(f.sha256)}</code></td><td>${mb(f.bytes)}</td><td>${dl(f.name)}</td></tr>`).join('')}
+   <tr><td>SIGNATURE.json</td><td class="hint">detached Ed25519 signature</td><td></td><td>${dl('SIGNATURE.json')}</td></tr><tr><td>SHA256SUMS</td><td></td><td></td><td>${dl('SHA256SUMS')}</td></tr></table>
+  <h3>Validation results, security assessments and build logs</h3>${r.evidence.length?`<table><tr><th>Evidence</th><th>Kind</th><th>SHA-256</th><th></th></tr>${r.evidence.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.kind)}</td><td><code>${short(e.sha256)}</code></td><td><a class="btn sm" href="${base}/evidence/${encodeURIComponent(e.name)}">Download</a></td></tr>`).join('')}</table>`:'<p class="hint">No evidence registered.</p>'}
+  ${r.build_request_id?`<p><a class="btn sm" href="/api/plugins${G}/builds/${esc(r.build_request_id)}/log">Build log</a></p>`:''}
+  <h3>History</h3>${r.status_events.length?`<table>${r.status_events.map(s=>`<tr><td>${fmt(s.at)}</td><td>${pill(s.status)}</td><td>${esc(s.reason)}</td></tr>`).join('')}</table>`:'<p class="hint">Active since publication.</p>'}
+  <div class="row" style="margin-top:8px"><button class="btn sm" data-st="deprecated" data-id="${esc(r.id)}">Mark deprecated</button><button class="btn sm" data-st="insecure" data-id="${esc(r.id)}">Mark insecure</button>${r.status!=='active'?`<button class="btn sm" data-st="active" data-id="${esc(r.id)}">Reactivate</button>`:''}<span class="hint">Records are never deleted; applied by your Mac.</span></div>
+  </details>`;
+}
+async function releasesView(){
+  const l=await api(G+'/releases');
+  if(!l.available){$('#view').innerHTML=`<div class="warn">Release library unavailable: ${esc(l.reason)}</div>`;return}
+  if(!l.releases.length){$('#view').innerHTML='<p class="hint">No releases in the library yet.</p>';return}
+  window.__first=l.releases[0];
+  $('#view').innerHTML=(l.trust_error?`<div class="warn">${esc(l.trust_error)}</div>`:'')+`<p class="hint">Permanent history (${l.releases.length} versions, newest first). Library updated ${fmt(l.updated_at)}.</p>`+l.releases.map(relCard).join('');
+  $('#view').querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{
+    const reason=prompt(`Reason for marking ${b.dataset.id} ${b.dataset.st} (kept permanently):`);if(!reason)return;
+    try{const r=await post(G+'/changes',{type:'release.status',release_id:b.dataset.id,status:b.dataset.st,reason});alert(`Queued (${r.id}). ${r.agent.ok?'Your Mac agent will apply it.':'It is applied when your Mac agent next connects; a portal restart before then discards it.'}`)}catch(e){alert(e.message)}});
+}
+
+function itemRow(t){
+  const p=t.progress&&t.progress.total?Math.round(100*t.progress.done/t.progress.total):null;
+  return `<tr><td><code>${esc(t.id)}</code></td><td>${esc(t.summary)}</td><td>${pill(t.state)}${p!=null?`<div class="prog"><i style="width:${p}%"></i></div><span class="hint">${esc(t.progress.current)}</span>`:''}</td><td>${fmt(t.updated_at)}</td>
+  <td>${t.gates.length?`${t.gates.filter(g=>g.ok).length}/${t.gates.length} gates passed${t.gates.some(g=>!g.ok)?': <span class="err">'+t.gates.filter(g=>!g.ok).map(g=>esc(g.name)).join(', ')+'</span>':''}`:''}${t.errors.map(e=>`<div class="err">${esc(e)}</div>`).join('')}${t.result&&t.result.release_id?`<div class="ok">${esc(t.result.release_id)}</div>`:''}</td></tr>`;
+}
+async function buildsView(){
+  const b=await api(G+'/builds');
+  const live=b.live.length?`<table><tr><th>Request</th><th></th><th>Status</th><th>Updated</th><th>Validation</th></tr>${b.live.map(itemRow).join('')}</table>`:'<p class="hint">No build request in this portal session.</p>';
+  const hist=b.history.length?`<table><tr><th>Build</th><th>Version</th><th>Outcome</th><th>Finished</th><th>Gates</th><th></th></tr>${b.history.map(x=>`<tr><td><code>${esc(x.id)}</code></td><td>${esc(x.version)}</td><td>${pill(x.outcome==='published'?'COMPLETED':'FAILED',x.outcome)}</td><td>${fmt(x.finished_at)}</td><td>${esc(x.gates_passed??'')}/${esc(x.gates_total??'')}</td><td><a class="btn sm" href="/api/plugins${G}/builds/${encodeURIComponent(x.id)}/log">Log</a></td></tr>`).join('')}</table>`:'<p class="hint">No builds recorded yet.</p>';
+  $('#view').innerHTML=`<h3>Live</h3>${live}<h3>Permanent build history (release library)</h3>${hist}`;
+  if(b.live.some(t=>!['COMPLETED','FAILED','REFUSED'].includes(t.state))) poll=setInterval(()=>{if(tab==='builds')buildsView().catch(()=>{})},5000);
+}
+
+async function installationsView(){
+  const [d,c]=await Promise.all([api(G+'/installations'),api(G+'/changes')]);
+  const rows=d.installations.map(i=>{
+    const conf=i.confirmed||{}, dist=i.distributed||{};
+    return `<details><summary>${esc(i.laboratory_name)} <span class="hint">· ${esc(i.domain||'no domain')}</span> ${pill(i.kind||'planned')} ${pill(i.status||'planned')} ${i.compatible_newer.length?pill('test','newer version available'):''}</summary>
+    <div class="kv" style="margin-top:8px">
+     <div>Identity</div><div>${esc(i.slug)} · <code>${esc(i.id)}</code>${i.install_fingerprint?` · fingerprint <code>${esc(i.install_fingerprint)}</code>`:''}</div>
+     <div>Domain</div><div>${esc(i.domain||'—')}</div><div>Installed on</div><div>${day(i.installed_at)}</div>
+     <div>Distributed version</div><div>${esc(dist.release_id||'—')} ${dist.at?'· '+day(dist.at):''}</div>
+     <div>Confirmed installed version</div><div>${esc(conf.version||'not confirmed')} ${conf.schema_version!=null?'· schema '+esc(conf.schema_version):''} ${conf.checked_at?'· checked '+fmt(conf.checked_at):''}</div>
+     <div>Newer compatible versions</div><div>${i.compatible_newer.map(v=>esc(v.version)).join(', ')||'—'}</div>
+     <div>Ownership / status</div><div>${esc(i.ownership||'—')} · ${esc(i.status||'—')}</div>
+     <div>Notes</div><div>${esc(i.notes||'')}</div>
+    </div>
+    <h3>Upgrade history</h3>${(i.upgrades||[]).length?`<table>${i.upgrades.map(u=>`<tr><td>${fmt(u.at)}</td><td>${esc(u.from_version)} → ${esc(u.to_version)}</td><td>${pill(u.outcome==='completed'?'COMPLETED':'FAILED',u.outcome)}</td><td>${esc(u.note||'')}</td></tr>`).join('')}</table>`:'<p class="hint">None.</p>'}
+    <div class="row"><button class="btn sm" data-chk="${esc(i.id)}" ${i.domain?'':'disabled'}>Check installed version now</button><span class="hint" id="chk-${esc(i.id)}"></span></div></details>`}).join('');
+  $('#view').innerHTML=macBanner(c.agent,false)+`<p class="hint">Lightweight registry in the release library: identity, versions, compatibility, upgrade history and ownership only — never credentials, documents, user data or database contents. No monitoring: versions are checked only when you press the button (public health endpoint).</p>
+   ${rows||'<p class="hint">No installations recorded.</p>'}
+   <h3>Plan an installation</h3><div class="grid2"><div><label>Identifier (slug)</label><input type="text" id="pl-slug" placeholder="taldeki"><label>Laboratory name</label><input type="text" id="pl-name"></div>
+   <div><label>Domain</label><input type="text" id="pl-domain" placeholder="taldeki.glp-room.com"><label>Notes</label><input type="text" id="pl-notes"></div></div>
+   <div class="row" style="margin-top:8px"><button class="btn" id="pl-go">Record planned installation</button><span class="hint" id="pl-msg"></span></div>
+   <h3>Import an installation registration</h3><textarea id="rg-json" placeholder="Paste the registration JSON written by the installer (it contains no credentials)"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="rg-go">Import registration</button><span class="hint" id="rg-msg"></span></div>
+   <h3>Requests for your Mac</h3>${c.items.length?`<table>${c.items.map(itemRow).join('')}</table>`:'<p class="hint">None.</p>'}`;
+  $('#view').querySelectorAll('[data-chk]').forEach(b=>b.onclick=async()=>{const id=b.dataset.chk,el=document.getElementById('chk-'+id);el.textContent='Checking…';
+    try{const {health:h}=await post(G+`/installations/${encodeURIComponent(id)}/check`,{});el.innerHTML=`${esc(h.software_version||'?')} · schema ${esc(h.schema_version??'?')} · ${esc(h.deployment_class||'?')} ${h.fingerprint_matches?'':'<span class="err">fingerprint differs</span>'} <button class="btn sm" id="cf-${esc(id)}">Record as confirmed</button>`;
+      document.getElementById('cf-'+id).onclick=async()=>{try{const r=await post(G+'/changes',{type:'installation.confirm-version',id,software_version:h.software_version,schema_version:h.schema_version,install_fingerprint:h.install_fingerprint||undefined,checked_at:h.checked_at});el.innerHTML=`<span class="ok">Queued ${esc(r.id)}</span>`}catch(e){el.innerHTML=`<span class="err">${esc(e.message)}</span>`}}}
+    catch(e){el.innerHTML=`<span class="err">${esc(e.message)}</span>`}});
+  $('#pl-go').onclick=async()=>{try{const b={type:'installation.plan',slug:$('#pl-slug').value.trim(),laboratory_name:$('#pl-name').value.trim()};if($('#pl-domain').value.trim())b.domain=$('#pl-domain').value.trim().toLowerCase();if($('#pl-notes').value.trim())b.notes=$('#pl-notes').value.trim();
+    const r=await post(G+'/changes',b);$('#pl-msg').innerHTML=`<span class="ok">Queued ${esc(r.id)}</span>`}catch(e){$('#pl-msg').innerHTML=`<span class="err">${esc(e.message)}</span>`}};
+  $('#rg-go').onclick=async()=>{try{const r=await post(G+'/changes',{type:'installation.import-registration',registration:JSON.parse($('#rg-json').value)});$('#rg-msg').innerHTML=`<span class="ok">Queued ${esc(r.id)}</span>`}catch(e){$('#rg-msg').innerHTML=`<span class="err">${esc(e.message)}</span>`}};
+}
+
+async function configView(){
+  const c=await api(G+'/config');
+  $('#view').innerHTML=`<div class="kv">
+   <div>Release library</div><div>${c.release_library.ok?'<span class="ok">configured (read-only credential)</span>':'<span class="err">'+esc(c.release_library.reason)+'</span>'}</div>
+   <div>Software owners configured</div><div>${c.owners_configured}</div>
+   <div>Mac agent channel</div><div>${c.agent.channel_configured?'configured':'not configured'} · ${c.agent.ok?'<span class="ok">connected</span>':esc(c.agent.reason)}</div>
+   <div>Agent signing identity</div><div>${c.agent.signing?`${esc(c.agent.signing.key_id)} (${esc(c.agent.signing.class)}) ${esc(c.agent.signing.label)}`:'—'}</div></div>
+   <h3>Trusted public keys</h3>${c.trust.error?`<div class="warn">${esc(c.trust.error)}</div>`:''}<table><tr><th>Key</th><th>Class</th><th>Usage</th><th>Label</th><th>Valid until</th><th></th></tr>${c.trust.keys.map(k=>`<tr><td><code>${esc(k.key_id)}</code></td><td>${pill(k.class==='production'?'prod':'test',k.class)}</td><td>${esc(k.usage)}</td><td>${esc(k.label)}</td><td>${esc(k.not_after||'—')}</td><td>${k.revoked?pill('insecure','revoked'):''}</td></tr>`).join('')}</table>
+   <h3>Boundaries</h3><ul class="tight">${c.boundaries.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`;
+}
+
+loadPlugins().then(ok=>{if(ok)shell()});
+})();
+</script>
+</body>
+</html>
