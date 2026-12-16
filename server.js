@@ -55,7 +55,12 @@ pool.on('error', (err) => {
 });
 
 // Middleware
-app.use(express.json());
+// GLP-NOTIFY 2.1: Notify accepts formatted messages (a versioned JSON document of at most
+// 200 000 characters, server/notify2/rich.js), so /api/notify alone parses up to 300 kB.
+// One JSON parser as before; every other route keeps the default (100 kB) limit.
+const jsonDefault = express.json();
+const jsonNotify = express.json({ limit: '300kb' });
+app.use((req, res, next) => ((req.path === '/api/notify' || req.path.startsWith('/api/notify/')) ? jsonNotify : jsonDefault)(req, res, next));
 app.use(express.urlencoded({ extended: true }));
 
 // Detect production environment (Railway sets RAILWAY_ENVIRONMENT or we check for DATABASE_URL)

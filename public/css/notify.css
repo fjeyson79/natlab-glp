@@ -42,3 +42,51 @@
 .nt-modal-list { max-height: 200px; overflow: auto; font-size: 12px; background: #f8fafc; border-radius: 6px; padding: 8px; margin: 8px 0; }
 .nt-loading { color: #64748b; padding: 12px; }
 .nt-group { font-size: 14px; color: #1a365d; margin: 16px 0 6px; }
+
+/* GLP-NOTIFY 2.1 — saved drafts, formatted editor (public/js/notify-editor.js) */
+.nt-draftbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }
+.nt-draftbar select { width: auto !important; max-width: 320px; font-size: 12px; }
+.nt-draftstate { font-size: 12px; color: #334155; margin-right: auto; }
+.nt-draftstate.dirty { color: #92400e; font-weight: 600; }
+.nt-formatted { background: #e0e7ff; color: #3730a3; }
+.nt-prevfor { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: #334155; margin: 6px 0; }
+.nt-prevfor select { width: auto !important; font-size: 12px; }
+.nt-sent { margin-top: 12px; }
+.nt-editor-host:empty { display: none; }
+.ne { border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+.ne.disabled { opacity: .6; }
+.ne-toolbar { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; padding: 5px 6px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; border-radius: 8px 8px 0 0; position: sticky; top: 0; z-index: 2; }
+.ne-tool { min-width: 28px; height: 28px; padding: 0 6px; border: 1px solid transparent; background: transparent; border-radius: 5px; cursor: pointer; font-size: 13px; color: #1e293b; line-height: 1; }
+.ne-tool:hover:not(:disabled) { background: #e2e8f0; }
+.ne-tool.on, .ne-tool.open { background: #dbe7f5; border-color: #93b4d8; color: #1a365d; }
+.ne-tool:disabled { color: #a0aec0; cursor: default; }
+.ne-tool:focus-visible { outline: 2px solid #2d5a87; outline-offset: 1px; }
+.ne-b { font-weight: 700; } .ne-i { font-style: italic; font-family: Georgia, serif; } .ne-u { text-decoration: underline; } .ne-hl { background: #fff1a8; }
+.ne-sep { width: 1px; height: 20px; background: #cbd5e1; margin: 0 4px; }
+.ne-panel { border-bottom: 1px solid #e2e8f0; background: #fbfcfe; padding: 8px 10px; position: relative; }
+.ne-linkbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ne-linkinput { flex: 1; min-width: 220px; }
+.ne-apply, .ne-cancel { border: 1px solid #cbd5e1; background: #fff; border-radius: 5px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+.ne-apply { background: #1a365d; color: #fff; border-color: #1a365d; }
+.ne-err { color: #b91c1c; font-size: 12px; margin: 0; width: 100%; }
+.ne-err:empty { display: none; }
+.ne-picker { display: flex; flex-direction: column; gap: 4px; padding-right: 24px; }
+.ne-group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.ne-gname { font-size: 11px; color: #64748b; width: 88px; flex: none; }
+.ne-ch { min-width: 26px; height: 26px; border: 1px solid #e2e8f0; background: #fff; border-radius: 4px; cursor: pointer; font-size: 14px; padding: 0 3px; }
+.ne-emoji .ne-ch { font-size: 17px; }
+.ne-ch:hover { background: #dbe7f5; border-color: #93b4d8; }
+.ne-close { position: absolute; top: 6px; right: 8px; border: 0; background: transparent; font-size: 18px; cursor: pointer; color: #64748b; }
+.ne-surface { padding: 10px 14px; }
+.ne-prose { min-height: 220px; max-height: 520px; overflow-y: auto; outline: none; font-size: 14px; line-height: 1.55; color: #1f2937; white-space: pre-wrap; word-wrap: break-word; }
+.ne-prose p { margin: 0 0 10px; }
+.ne-prose h2 { font-size: 18px; color: #1a365d; margin: 14px 0 8px; }
+.ne-prose h3 { font-size: 15px; color: #1a365d; margin: 12px 0 6px; }
+.ne-prose ul, .ne-prose ol { padding-left: 26px; margin: 0 0 10px; }
+.ne-prose li > p { margin: 0 0 4px; }
+.ne-prose a { color: #1a365d; text-decoration: underline; }
+.ne-prose mark { background: #fff1a8; color: inherit; }
+.ne-prose sup, .ne-prose sub { font-size: 75%; line-height: 0; }
+.ne-foot { font-size: 11px; color: #64748b; text-align: right; padding: 3px 10px 5px; border-top: 1px solid #f1f5f9; }
+.ne-foot.over { color: #b91c1c; font-weight: 600; }
+.ne-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

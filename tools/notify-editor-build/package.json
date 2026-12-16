@@ -1,0 +1,16 @@
+{
+  "name": "natlab-notify-editor-build",
+  "private": true,
+  "description": "Build-only tool: produces public/js/vendor/notify-editor-3.31.4.js (not a runtime dependency of the portal).",
+  "scripts": { "build": "node build.js" },
+  "devDependencies": {
+    "@tiptap/core": "3.31.4",
+    "@tiptap/pm": "3.31.4",
+    "@tiptap/starter-kit": "3.31.4",
+    "@tiptap/extension-highlight": "3.31.4",
+    "@tiptap/extension-image": "3.31.4",
+    "@tiptap/extension-subscript": "3.31.4",
+    "@tiptap/extension-superscript": "3.31.4",
+    "esbuild": "0.28.2"
+  }
+}

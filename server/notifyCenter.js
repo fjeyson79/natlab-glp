@@ -26,6 +26,7 @@
 const crypto = require('crypto');
 const express = require('express');
 const notify = require('./notify');
+const rich = require('./notify2/rich'); // GLP-NOTIFY 2.1: formatted messages (generic module)
 
 const MAX_RECIPIENTS = 60;              // per message (bulk protection)
 const MAX_SUBJECT = 200;
@@ -34,6 +35,11 @@ const IDEMPOTENCY_WINDOW_MS = 23 * 3600 * 1000; // stay inside Resend's 24 h
 const GROUP_CODES = ['LIU', 'UNAV', 'JOINT'];
 const AFFILIATIONS = ['LiU', 'UNAV', 'EXTERNAL'];
 const BASE_AUDIENCES = ['all', 'researchers', 'supervisors'];
+// GLP-NOTIFY 2.1 — formatted messages: the personalisation fields a link may point to, and
+// NAT-Lab's colours for the formatted body (the plain-text path keeps its own markup).
+const RICH_OPTS = { linkFields: ['portal_link', 'zoom_link'] };
+const RICH_STYLE = { link: 'color:#1a365d;', h2: 'margin:18px 0 8px;font-size:18px;line-height:1.35;font-weight:bold;color:#1a365d;',
+    h3: 'margin:14px 0 6px;font-size:15px;line-height:1.4;font-weight:bold;color:#1a365d;' };
 
 // Automatic categories (N3). Every one is OFF until the PI switches it on.
 // `implemented: false` = planned, shown but not switchable; `locked` = never here.
@@ -171,6 +177,25 @@ const SCHEMA = [
             ALTER TABLE notify_recipients ADD CONSTRAINT notify_recipients_role_check CHECK (recipient_role IN ('to', 'cc'));
         END IF;
      END $$`,
+    // GLP-NOTIFY 2.1 (additive): a formatted body is a versioned JSON document, larger than its
+    // visible text. The visible-text limit (MAX_BODY) stays in code; the column limit becomes
+    // the serialized limit. Saved drafts carry a revision (a confirmation names the revision
+    // the PI saw). Old releases ignore both (rollback-safe; see docs).
+    `ALTER TABLE notify_messages ADD COLUMN IF NOT EXISTS revision INTEGER NOT NULL DEFAULT 0`,
+    `DO $$ BEGIN
+        IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'notify_messages_body_check') THEN
+            ALTER TABLE notify_messages DROP CONSTRAINT notify_messages_body_check;
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'notify_messages_body_len') THEN
+            ALTER TABLE notify_messages ADD CONSTRAINT notify_messages_body_len CHECK (length(body) <= ${rich.LIMITS.serialized});
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'notify_templates_body_check') THEN
+            ALTER TABLE notify_templates DROP CONSTRAINT notify_templates_body_check;
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'notify_templates_body_len') THEN
+            ALTER TABLE notify_templates ADD CONSTRAINT notify_templates_body_len CHECK (length(body) <= ${rich.LIMITS.serialized});
+        END IF;
+     END $$`,
     `CREATE INDEX IF NOT EXISTS idx_notify_messages_created ON notify_messages(created_at DESC)`,
     `CREATE INDEX IF NOT EXISTS idx_notify_messages_status ON notify_messages(status)`,
     `CREATE INDEX IF NOT EXISTS idx_notify_recipients_message ON notify_recipients(message_id)`,
@@ -229,11 +254,22 @@ function renderFor(recipient, subject, body, ctx) {
         meeting_group: ctx.meetingGroup ? ctx.meetingGroup.name : '', zoom_link: ctx.meetingGroup ? (ctx.meetingGroup.zoom || '') : '',
     };
     const s = notify.oneLine(fill(subject, values), 250);
-    const text = fill(body, values);
+    let text, inner;
+    if (rich.looksFormatted(body)) {
+        // GLP-NOTIFY 2.1: a formatted message is rebuilt and rendered from its document; one that
+        // cannot be read is refused here (never rendered or sent as raw JSON).
+        const d = rich.parseRichBody(String(body), RICH_OPTS);
+        if (!d.ok) throw new Error('notify: formatted message refused (' + d.error + ')');
+        const href = (h) => h === '{{portal_link}}' ? values.portal_link : h === '{{zoom_link}}' ? (/^https:\/\//.test(values.zoom_link) ? values.zoom_link : null) : h;
+        const r = rich.renderDoc(d.value, (t) => fill(t, values), href, RICH_STYLE);
+        text = r.text.join('\n\n'); inner = r.html;
+    } else {
+        text = fill(body, values); inner = textToHtml(text);
+    }
     const footer = 'Sent by the NAT-Lab PI through the NAT-Lab GLP portal.' + (cfg.replyTo ? ` Replies go to ${cfg.replyTo}.` : '');
     const html = `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;">
 <div style="background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;">NAT-Lab | GLP</div>
-<div style="padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;">${textToHtml(text)}</div>
+<div style="padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;">${inner}</div>
 <div style="padding:12px;text-align:center;font-size:12px;color:#888;">${notify.esc(footer)}</div>
 </body></html>`;
     return { subject: s, text: text + '\n\n--\n' + footer + '\n', html };
@@ -392,9 +428,23 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
         const problems = [];
         if (!String(subject || '').trim()) problems.push('Subject is empty.');
         if (String(subject || '').length > MAX_SUBJECT) problems.push(`Subject is longer than ${MAX_SUBJECT} characters.`);
-        if (!String(body || '').trim()) problems.push('Message is empty.');
-        if (String(body || '').length > MAX_BODY) problems.push(`Message is longer than ${MAX_BODY} characters.`);
-        for (const t of [subject, body]) {
+        let texts = [body];
+        if (rich.looksFormatted(body)) {
+            // GLP-NOTIFY 2.1: formatted message — the document must be valid; its visible text
+            // follows the same rules as a plain message. Fields are checked per text run, so a
+            // field split by formatting ({{first_ + bold name}}) is reported, not half-filled.
+            const d = rich.parseRichBody(String(body), RICH_OPTS);
+            if (!d.ok) return [...new Set(problems.concat(`The formatted message cannot be used (${d.error}).`))];
+            const w = rich.walk(d.value);
+            const visible = w.texts.join('');
+            if (!visible.trim()) problems.push('Message is empty.');
+            if (visible.length > MAX_BODY) problems.push(`Message is longer than ${MAX_BODY} characters.`);
+            texts = w.texts.concat(w.hrefs.filter(h => /^\{\{/.test(h)));
+        } else {
+            if (!String(body || '').trim()) problems.push('Message is empty.');
+            if (String(body || '').length > MAX_BODY) problems.push(`Message is longer than ${MAX_BODY} characters.`);
+        }
+        for (const t of [subject, ...texts]) {
             const v = variablesIn(t);
             if (v.unknown.length) problems.push('Unknown variable(s): ' + v.unknown.map(x => '{{' + x + '}}').join(', '));
             if (v.malformed) problems.push('Malformed variable braces.');
@@ -402,6 +452,16 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
             if (v.used.includes('zoom_link') && ctx && ctx.meetingGroup && !ctx.meetingGroup.zoom) problems.push('The selected meeting group has no Zoom link.');
         }
         return [...new Set(problems)];
+    }
+    // GLP-NOTIFY 2.1: the stored form of a body. Plain text is kept exactly as written; a formatted
+    // body is rebuilt from the allowlist and stored in its canonical form; anything that claims to
+    // be formatted but is not a valid notify-rich-v1 document is refused.
+    function canonicalBody(raw) {
+        const b = String(raw === undefined || raw === null ? '' : raw);
+        if (!rich.looksFormatted(b)) return b.length > rich.LIMITS.serialized ? { error: `Message is longer than ${MAX_BODY} characters.` } : { body: b };
+        const d = rich.parseRichBody(b, RICH_OPTS);
+        if (!d.ok) return { error: `The formatted message cannot be used (${d.error}).` };
+        return { body: rich.serializeDoc(d.value) };
     }
     // Is this recipient row still allowed to receive its e-mail right now?
     async function stillEligible(msg, rcpt) {
@@ -598,9 +658,12 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
     async function prepare(body) {
         const v = validateSpec(body.audience);
         if (v.error) return { error: v.error };
-        const subject = String(body.subject || ''), text = String(body.body || '');
+        const subject = String(body.subject || '');
+        const cb = canonicalBody(body.body);
+        const text = cb.error ? String(body.body || '') : cb.body;
         const aud = await resolveAudience(v.spec);
         const problems = contentProblems(subject, text, aud);
+        if (cb.error && !problems.includes(cb.error)) problems.push(cb.error);
         if (!aud.recipients.length) problems.push('No eligible recipients.');
         if (aud.recipients.length > MAX_RECIPIENTS) problems.push(`More than ${MAX_RECIPIENTS} recipients.`);
         return { spec: v.spec, subject, text, aud, problems };
@@ -608,9 +671,12 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
     router.post('/preview', wrapRoute(async (req, res) => {
         const p = await prepare(req.body || {});
         if (p.error) return fail(res, 400, 'invalid_audience', p.error);
-        const sample = p.aud.recipients[0] || { name: req.session.user.name || 'Recipient', affiliation: '' };
+        // GLP-NOTIFY 2.1: preview_for = any resolved recipient (default: the first)
+        const pf = (req.body || {}).preview_for;
+        const chosen = pf ? p.aud.recipients.find(x => x.researcher_id === String(pf)) : null;
+        const sample = chosen || p.aud.recipients[0] || { name: req.session.user.name || 'Recipient', affiliation: '' };
         const r = p.problems.filter(x => x !== 'No eligible recipients.').length ? null : renderFor(sample, p.subject, p.text, p.aud);
-        res.json({ count: p.aud.recipients.length, recipients: p.aud.recipients.map(x => ({ id: x.researcher_id, name: x.name, email: x.email, affiliation: x.affiliation, role: x.role, reason: x.reason })),
+        res.json({ sample_for_id: r && sample.researcher_id ? sample.researcher_id : null, count: p.aud.recipients.length, recipients: p.aud.recipients.map(x => ({ id: x.researcher_id, name: x.name, email: x.email, affiliation: x.affiliation, role: x.role, reason: x.reason })),
             excluded: p.aud.excluded, problems: p.problems, sample: r ? { for: sample.name, subject: r.subject, html: r.html, text: r.text } : null });
     }));
 
@@ -647,10 +713,84 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
         if (p.problems.length) return fail(res, 400, 'invalid_content', p.problems.join(' '));
         const tpl = b.template_id ? String(b.template_id).slice(0, 60) : null;
         const cat = String(b.category || 'general').slice(0, 40);
-        const r = await pool.query(`INSERT INTO notify_messages (kind, category, status, template_id, template_name, subject, body, audience, recipient_count, created_by)
-            VALUES ('manual', $1, 'DRAFT', $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-            [cat, tpl, b.template_name ? String(b.template_name).slice(0, 120) : null, p.subject, p.text, JSON.stringify(p.spec), p.aud.recipients.length, actor(req)]);
-        res.json({ id: r.rows[0].id, recipient_count: p.aud.recipients.length, recipients: p.aud.recipients.map(x => ({ name: x.name, email: x.email })), excluded: p.aud.excluded });
+        const tname = b.template_name ? String(b.template_name).slice(0, 120) : null;
+        let row;
+        if (b.draft_id !== undefined && b.draft_id !== null) {
+            // GLP-NOTIFY 2.1: prepare a SAVED draft (the revision the PI is looking at)
+            const w = await saveDraft(b.draft_id, b.revision, { cat, tpl, tname, subject: p.subject, text: p.text, spec: p.spec, count: p.aud.recipients.length });
+            if (w.fail) return fail(res, w.fail[0], w.fail[1], w.fail[2]);
+            row = w.row;
+        } else {
+            row = (await pool.query(`INSERT INTO notify_messages (kind, category, status, template_id, template_name, subject, body, audience, recipient_count, created_by)
+                VALUES ('manual', $1, 'DRAFT', $2, $3, $4, $5, $6, $7, $8) RETURNING id, revision`,
+                [cat, tpl, tname, p.subject, p.text, JSON.stringify(p.spec), p.aud.recipients.length, actor(req)])).rows[0];
+        }
+        res.json({ id: row.id, revision: row.revision, recipient_count: p.aud.recipients.length, recipients: p.aud.recipients.map(x => ({ name: x.name, email: x.email })), excluded: p.aud.excluded });
+    }));
+
+    // ------------------------------------------------- saved drafts (2.1)
+    // A saved draft keeps the recipient selection (the audience specification, resolved again
+    // whenever it is prepared), subject, message (plain or formatted) and template reference.
+    // Saving is lenient about completeness (problems are reported, not refused), strict about
+    // structure: an unknown audience, an oversized subject or message, or an invalid formatted
+    // document is never stored. Nothing is sent from here: sending still needs Prepare (strict
+    // re-validation) and an explicit confirmation of the revision and the recipient count.
+    async function saveDraft(id, revision, d) {
+        if (!isUuid(id)) return { fail: [404, 'not_found', 'Draft not found.'] };
+        if (!Number.isInteger(revision)) return { fail: [400, 'revision_required', 'The draft revision is missing; reload the draft.'] };
+        const r = await pool.query(`UPDATE notify_messages SET category = $3, template_id = $4, template_name = $5, subject = $6, body = $7, audience = $8,
+                recipient_count = $9, revision = revision + 1, updated_at = now()
+             WHERE id = $1 AND kind = 'manual' AND status = 'DRAFT' AND revision = $2 RETURNING id, revision, updated_at`,
+            [id, revision, d.cat, d.tpl, d.tname, d.subject, d.text, JSON.stringify(d.spec), Math.min(d.count, MAX_RECIPIENTS)]);
+        if (r.rows.length) return { row: r.rows[0] };
+        const cur = (await pool.query(`SELECT status, kind, revision FROM notify_messages WHERE id = $1`, [id])).rows[0];
+        if (!cur || cur.kind !== 'manual') return { fail: [404, 'not_found', 'Draft not found.'] };
+        if (cur.status !== 'DRAFT') return { fail: [409, 'not_draft', 'This message is no longer a draft (it was sent or discarded).'] };
+        return { fail: [409, 'stale', 'This draft was changed elsewhere since you opened it; reload it before saving.'] };
+    }
+    router.post('/drafts/save', wrapRoute(async (req, res) => {
+        const b = req.body || {};
+        const v = validateSpec(b.audience || { groups: [] });
+        if (v.error) return fail(res, 400, 'invalid_audience', v.error);
+        const subject = String(b.subject || '');
+        if (subject.length > MAX_SUBJECT) return fail(res, 400, 'invalid_content', `Subject is longer than ${MAX_SUBJECT} characters.`);
+        const cb = canonicalBody(b.body);
+        if (cb.error) return fail(res, 400, 'invalid_content', cb.error);
+        if (!rich.isRichBody(cb.body) && cb.body.length > MAX_BODY) return fail(res, 400, 'invalid_content', `Message is longer than ${MAX_BODY} characters.`);
+        if (rich.isRichBody(cb.body) && rich.docText(rich.parseRichBody(cb.body, RICH_OPTS).value).length > MAX_BODY) return fail(res, 400, 'invalid_content', `Message is longer than ${MAX_BODY} characters.`);
+        const aud = await resolveAudience(v.spec);
+        const problems = contentProblems(subject, cb.body, aud);
+        if (!aud.recipients.length) problems.push('No eligible recipients.');
+        if (aud.recipients.length > MAX_RECIPIENTS) problems.push(`More than ${MAX_RECIPIENTS} recipients.`);
+        const d = { cat: String(b.category || 'general').slice(0, 40), tpl: b.template_id ? String(b.template_id).slice(0, 60) : null,
+            tname: b.template_name ? String(b.template_name).slice(0, 120) : null, subject, text: cb.body, spec: v.spec, count: aud.recipients.length };
+        let row;
+        if (b.draft_id !== undefined && b.draft_id !== null) {
+            const w = await saveDraft(b.draft_id, b.revision, d);
+            if (w.fail) return fail(res, w.fail[0], w.fail[1], w.fail[2]);
+            row = w.row;
+        } else {
+            row = (await pool.query(`INSERT INTO notify_messages (kind, category, status, template_id, template_name, subject, body, audience, recipient_count, created_by)
+                VALUES ('manual', $1, 'DRAFT', $2, $3, $4, $5, $6, $7, $8) RETURNING id, revision, updated_at`,
+                [d.cat, d.tpl, d.tname, subject, cb.body, JSON.stringify(v.spec), Math.min(d.count, MAX_RECIPIENTS), actor(req)])).rows[0];
+        }
+        log('draft.save', 'saved', `message=${row.id} revision=${row.revision}`);
+        res.json({ id: row.id, revision: row.revision, updated_at: row.updated_at, recipient_count: aud.recipients.length, problems: [...new Set(problems)] });
+    }));
+    router.get('/drafts', wrapRoute(async (req, res) => {
+        const r = await pool.query(`SELECT m.id, m.subject, m.template_name, m.recipient_count, m.revision, m.audience, m.created_at, m.updated_at,
+                (m.body LIKE '{"format":%') AS formatted, COALESCE(a.name, m.created_by) AS created_by_name
+            FROM notify_messages m LEFT JOIN di_allowlist a ON a.researcher_id = m.created_by
+            WHERE m.kind = 'manual' AND m.status = 'DRAFT' ORDER BY m.updated_at DESC LIMIT 100`);
+        res.json({ drafts: r.rows });
+    }));
+    router.get('/drafts/:id', wrapRoute(async (req, res) => {
+        if (!isUuid(req.params.id)) return fail(res, 404, 'not_found', 'Draft not found.');
+        const m = (await pool.query(`SELECT id, status, kind, category, template_id, template_name, subject, body, audience, revision, created_at, updated_at
+            FROM notify_messages WHERE id = $1`, [req.params.id])).rows[0];
+        if (!m || m.kind !== 'manual') return fail(res, 404, 'not_found', 'Draft not found.');
+        if (m.status !== 'DRAFT') return fail(res, 409, 'not_draft', 'This message is no longer a draft (it was sent or discarded).');
+        res.json({ draft: m });
     }));
 
     router.post('/messages/:id/discard', wrapRoute(async (req, res) => {
@@ -674,6 +814,9 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
             const m = (await client.query(`SELECT * FROM notify_messages WHERE id = $1 FOR UPDATE`, [req.params.id])).rows[0];
             if (!m || m.kind !== 'manual') { await client.query('ROLLBACK'); return fail(res, 404, 'not_found', 'Not found'); }
             if (m.status !== 'DRAFT') { await client.query('ROLLBACK'); return fail(res, 409, 'already_confirmed', 'This message has already been confirmed or discarded.'); }
+            // GLP-NOTIFY 2.1: the confirmation names the draft revision the PI prepared and saw
+            const rev = (req.body || {}).revision;
+            if (rev !== undefined && rev !== m.revision) { await client.query('ROLLBACK'); return fail(res, 409, 'stale', 'This draft was changed after it was prepared; prepare it again.'); }
             const aud = await resolveAudience(m.audience && m.audience.groups ? m.audience : { groups: [], individuals: [], affiliation: null });
             const problems = contentProblems(m.subject, m.body, aud);
             if (problems.length) { await client.query('ROLLBACK'); return fail(res, 409, 'invalid_content', problems.join(' ')); }
@@ -739,7 +882,16 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
         const r = await pool.query(`SELECT id, researcher_id, name, email, reason, recipient_role, status, skip_reason, provider_id, error, attempts,
                 queued_at, first_attempt_at, last_attempt_at, accepted_at, delivered_at FROM notify_recipients WHERE message_id = $1 ORDER BY name`, [m.id]);
         const sample = (await pool.query(`SELECT sent_subject, sent_text FROM notify_recipients WHERE message_id = $1 ORDER BY name LIMIT 1`, [m.id])).rows[0] || null;
-        res.json({ message: m, recipients: r.rows, sample, sending: running.has(m.id) });
+        // GLP-NOTIFY 2.1: History shows the e-mail exactly as frozen (sandboxed frame in the browser)
+        const sh = (await pool.query(`SELECT id, sent_html FROM notify_recipients WHERE message_id = $1 ORDER BY name LIMIT 1`, [m.id])).rows[0] || null;
+        res.json({ message: m, recipients: r.rows, sample, sample_html: sh ? sh.sent_html : null, sample_recipient_id: sh ? sh.id : null, sending: running.has(m.id) });
+    }));
+    // GLP-NOTIFY 2.1: one recipient's frozen e-mail (what was or will be sent), for History.
+    router.get('/messages/:id/sent/:rid', wrapRoute(async (req, res) => {
+        if (!isUuid(req.params.id) || !isUuid(req.params.rid)) return fail(res, 404, 'not_found', 'Not found');
+        const r = (await pool.query(`SELECT id, name, recipient_role, sent_subject, sent_text, sent_html FROM notify_recipients WHERE message_id = $1 AND id = $2`, [req.params.id, req.params.rid])).rows[0];
+        if (!r) return fail(res, 404, 'not_found', 'Not found');
+        res.json({ sent: r });
     }));
 
     // ---------------------------------------------------------- templates
@@ -748,9 +900,12 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
         res.json({ system: SYSTEM_TEMPLATES, templates: r.rows });
     }));
     function templateInput(b) {
-        const name = notify.oneLine(b.name, 120), subject = String(b.subject || ''), body = String(b.body || '');
+        const name = notify.oneLine(b.name, 120), subject = String(b.subject || '');
         const category = notify.oneLine(b.category || 'general', 40) || 'general';
         if (!name) return { error: 'Name is required.' };
+        const cb = canonicalBody(b.body); // GLP-NOTIFY 2.1: plain kept as written; formatted rebuilt
+        if (cb.error) return { error: cb.error };
+        const body = cb.body;
         const probs = contentProblems(subject, body, { meetingGroup: { name: 'x', zoom: 'x' } }); // variables are checked again when sending
         if (probs.length) return { error: probs.join(' ') };
         return { name, subject, body, category };
@@ -816,7 +971,7 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
     }));
 
     return { router, ensureSchema, recover, isCategoryEnabled, enqueueAutomatic, emit: events.emit, startWorker, idle,
-             _internals: { resolveAudience, eligiblePool, renderFor, contentProblems, variablesIn, textToHtml, gate, settings } };
+             _internals: { resolveAudience, eligiblePool, renderFor, contentProblems, variablesIn, textToHtml, gate, settings, canonicalBody } };
 }
 
-module.exports = { createNotifyCenter, renderFor, variablesIn, textToHtml, fill, SYSTEM_TEMPLATES, CATEGORIES, OPTIONS, VARIABLES, MAX_RECIPIENTS };
+module.exports = { createNotifyCenter, renderFor, variablesIn, textToHtml, fill, SYSTEM_TEMPLATES, CATEGORIES, OPTIONS, VARIABLES, MAX_RECIPIENTS, MAX_BODY, RICH_OPTS };
