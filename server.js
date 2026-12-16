@@ -22768,9 +22768,30 @@ shareOut.ensureSchemaIfEnabled().catch(e => console.error('[STARTUP] share-out s
 // unless RESEND_API_KEY + NOTIFY_FROM are configured AND NOTIFY_SENDING_ENABLED=true;
 // manual sending and each automatic category are separate settings, all OFF by
 // default. The automatic hooks in server/notify.js deliver through its durable outbox.
+// GLP-NOTIFY 2.2: Notify images live in the private R2 bucket under notify-images/ only
+// (content-addressed, written only if absent, never deleted by the portal).
+const notifyImageStorage = r2Enabled() ? {
+    putIfAbsent: async (key, bytes, contentType) => {
+        if (!/^notify-images\/[0-9a-f]{64}\.(png|jpg)$/.test(key)) throw new Error('notify image key outside its namespace');
+        try {
+            await getR2Client().send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET, Key: key, Body: bytes, ContentType: contentType, IfNoneMatch: '*' }));
+        } catch (e) {
+            // 412: an object is already stored under this content address (the same bytes)
+            if (!(e && (e.$metadata?.httpStatusCode === 412 || e.name === 'PreconditionFailed'))) throw e;
+        }
+    },
+    get: async (key) => {
+        if (!/^notify-images\//.test(key)) return null;
+        try { return await fetchR2ObjectAsBuffer(key); } catch (e) {
+            if (e && (e.name === 'NoSuchKey' || e.name === 'NotFound' || e.$metadata?.httpStatusCode === 404)) return null;
+            throw e;
+        }
+    },
+} : null;
 const notifyCenter = require('./server/notifyCenter').createNotifyCenter({
     pool, requirePI,
     spacingMs: Math.min(5000, Math.max(0, parseInt(process.env.NOTIFY_SPACING_MS || '600', 10) || 600)),
+    imageStorage: notifyImageStorage,
 });
 app.use('/api/notify', notifyCenter.router);
 notify.setAutomation({ isCategoryEnabled: notifyCenter.isCategoryEnabled, deliver: notifyCenter.enqueueAutomatic, onEvent: notifyCenter.emit });

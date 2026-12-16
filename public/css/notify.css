@@ -90,3 +90,36 @@
 .ne-foot { font-size: 11px; color: #64748b; text-align: right; padding: 3px 10px 5px; border-top: 1px solid #f1f5f9; }
 .ne-foot.over { color: #b91c1c; font-weight: 600; }
 .ne-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---- GLP-NOTIFY 2.2: inline images and the per-message e-mail header ---- */
+.ne-prose img[data-notify-image-id] { margin-top: 4px; margin-bottom: 12px; border-radius: 2px; cursor: pointer; }
+.ne-prose img.ProseMirror-selectednode { outline: 3px solid #2d5a87; outline-offset: 2px; }
+.ne-imgnote { margin: 0; padding: 5px 10px; font-size: 12px; background: #f1f8f4; color: #1f4d3b; border-bottom: 1px solid #e2e8f0; }
+.ne-imgnote.error { background: #fdf1ef; color: #8a2a1f; }
+.ne-imgnote.busy { background: #f8fafc; color: #475569; }
+.ne-imgpanel { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; background: #f8fafd; border-bottom: 1px solid #e2e8f0; font-size: 12px; color: #415a7d; }
+.ne-ip-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.ne-ip-l { width: 56px; flex: none; font-weight: 600; }
+.ne-imgpanel button { border: 1px solid #d5dde8; background: #fff; border-radius: 4px; padding: 3px 8px; cursor: pointer; font-size: 12px; text-transform: capitalize; }
+.ne-imgpanel button.on { border-color: #2d5a87; color: #1a365d; font-weight: 600; background: #eaf0fa; }
+.ne-imgpanel input[type=text] { flex: 1; min-width: 200px; padding: 3px 6px; font-size: 12px; }
+.ne-imgpanel input[type=number] { width: 64px; padding: 2px 4px; font-size: 12px; }
+.ne-ip-hint { color: #64748b; font-size: 11px; }
+.ne-imgpanel .ne-ip-rm { color: #8a2a1f; border-color: #e8b4ad; }
+.nt-header { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; background: #fbfcfe; }
+.nt-hmodes { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.nt-hmode small { color: #64748b; }
+.nt-hcustom { margin-top: 8px; padding: 10px; border: 1px solid #d5dde8; border-radius: 6px; background: #fff; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.nt-hsample { padding: 10px; background: #f8f9fa; border-radius: 4px; }
+.nt-hrow { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.nt-hrow > span { width: 56px; font-weight: 600; color: #415a7d; }
+.nt-hrow input[type=text] { flex: 1; min-width: 200px; padding: 3px 6px; font-size: 12px; }
+.nt-hrow input[type=number] { width: 64px; padding: 2px 4px; font-size: 12px; }
+.nt-hbtn { border: 1px solid #d5dde8; background: #fff; border-radius: 4px; padding: 3px 8px; cursor: pointer; font-size: 12px; text-transform: capitalize; }
+.nt-hbtn.on { border-color: #2d5a87; color: #1a365d; font-weight: 600; background: #eaf0fa; }
+.nt-hint.ok { color: #1f4d3b; }
+/* 2.2: keep the dashboard's full-width form styles out of the header picker and the image panel */
+.form-group.nt-header .nt-hmode, .form-group.nt-header .nt-hrow label, .form-group .ne-imgpanel label { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 12px; font-weight: normal; color: inherit; }
+.form-group.nt-header .nt-hmode { font-size: 13px; }
+.form-group.nt-header > label:first-child, .form-group .ne-imgpanel .ne-ip-l { font-weight: 600; }
+.form-group.nt-header input[type=radio], .form-group.nt-header input[type=checkbox], .form-group .ne-imgpanel input[type=checkbox] { width: auto; padding: 0; margin: 0 4px 0 0; border: 0; }

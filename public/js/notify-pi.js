@@ -14,7 +14,14 @@
         if (!r.ok) { const e = new Error((j && j.error) || ('Request failed (' + r.status + ')')); e.code = j && j.code; e.status = r.status; throw e; }
         return j;
     }
-    const S = { root: null, view: 'compose', status: null, aud: null, tpl: null, compose: { groups: [], affiliation: '', individuals: [], subject: '', body: '', template_id: '', template_name: '', category: 'general', draft_id: null, revision: null, saved_at: null, dirty: false }, poll: null, editor: null, tEditor: null };
+    const S = { root: null, view: 'compose', status: null, aud: null, tpl: null, compose: { groups: [], affiliation: '', individuals: [], subject: '', body: '', header: { mode: 'standard' }, header_dims: null, template_id: '', template_name: '', category: 'general', draft_id: null, revision: null, saved_at: null, dirty: false }, poll: null, editor: null, tEditor: null };
+    // GLP-NOTIFY 2.2: inline images (public/js/notify-images.js); without it, images are not offered.
+    const IMGS = window.NotifyImages || null;
+    // An e-mail in a sandboxed frame, with its inline images (cid: → in-memory data: URI).
+    function showEmail(iframe, html, onMissing) {
+        if (!IMGS) { iframe.srcdoc = html; return; }
+        IMGS.showEmail(iframe, html, { imageBase: API + '/images/' }).then(n => { if (n && onMissing) onMissing(n); });
+    }
     // Formatted-message helpers even when the editor script is missing (never show raw JSON).
     const NotifyEditorSafe = window.NotifyEditor || { looksFormatted: (b) => typeof b === 'string' && /^\s*\{\s*"format"\s*:/.test(b), isRich: () => false };
 
@@ -80,17 +87,18 @@
     // textarea as fallback), saved drafts and a per-recipient preview. Recipient selection,
     // eligibility, confirmation and sending are unchanged.
     const LINK_FIELDS = ['portal_link', 'zoom_link'];
-    const emptyCompose = () => ({ groups: [], affiliation: '', individuals: [], subject: '', body: '', template_id: '', template_name: '', category: 'general', draft_id: null, revision: null, saved_at: null, dirty: false });
+    const emptyCompose = () => ({ groups: [], affiliation: '', individuals: [], subject: '', body: '', header: { mode: 'standard' }, header_dims: null, template_id: '', template_name: '', category: 'general', draft_id: null, revision: null, saved_at: null, dirty: false });
+    const IMG_SIZES = { small: 200, medium: 360, large: 480, full: 552 };
     function dropEditors() {
         if (S.editor) { try { S.editor.destroy(); } catch (_) {} S.editor = null; }
         if (S.tEditor) { try { S.tEditor.destroy(); } catch (_) {} S.tEditor = null; }
     }
     // Upgrade a textarea to the formatted editor. A formatted body without the editor is never
     // shown as raw JSON: it is reported and the actions that would use it are disabled.
-    function attachEditor(host, ta, note, body, onChange, onReady, onUnavailable) {
+    function attachEditor(host, ta, note, body, onChange, onReady, onUnavailable, images) {
         if (!window.NotifyEditor) { if (onUnavailable) onUnavailable(new Error('The formatting editor is not available.')); return; }
         ta.hidden = true; host.innerHTML = '<div class="nt-loading">Loading the editor…</div>';
-        NotifyEditor.create(host, { body, linkFields: LINK_FIELDS, onChange }).then(ed => {
+        NotifyEditor.create(host, { body, linkFields: LINK_FIELDS, onChange, images }).then(ed => {
             if (!document.body.contains(host)) { ed.destroy(); return; }
             onReady(ed);
         }).catch(err => {
@@ -132,6 +140,7 @@
             </div>
             <div class="form-group"><label>Template</label><select id="ntTpl"><option value="">— none —</option>${tpls}</select></div>
             <div class="form-group"><label>Subject</label><input id="ntSubject" maxlength="200" value="${esc(c.subject)}"></div>
+            <div class="form-group nt-header" id="ntHeaderBox" hidden></div>
             <div class="form-group"><label>Message</label><div id="ntEditorHost" class="nt-editor-host"></div><textarea id="ntBody" rows="12">${NotifyEditorSafe.looksFormatted(c.body) ? '' : esc(c.body)}</textarea><p id="ntEditorNote" class="nt-hint"></p></div>
             <div class="nt-vars">Insert variable: ${Object.keys(S.status.variables).map(v => `<button type="button" class="nt-var" title="${esc(S.status.variables[v])}" data-var="${v}">{{${v}}}</button>`).join(' ')}</div>
             <div class="nt-actions">
@@ -158,8 +167,78 @@
             c.subject = view.querySelector('#ntSubject').value;
             if (S.editor) c.body = S.editor.getBody(); else if (!ta.hidden) c.body = ta.value;
         };
-        attachEditor(view.querySelector('#ntEditorHost'), ta, note, c.body, () => markDirty(), (ed) => { S.editor = ed; },
-            (err, locked) => { if (locked) { bodyLocked = true; ['#ntPreview', '#ntTest', '#ntPrepare', '#ntSave'].forEach(s => { view.querySelector(s).disabled = true; }); } });
+        // GLP-NOTIFY 2.2: images are uploaded for a SAVED draft; an unsaved message is saved first.
+        const ensureDraft = async () => {
+            if (c.draft_id) return null;
+            try {
+                const r = await api('/drafts/save', 'POST', payload());
+                c.draft_id = r.id; c.revision = r.revision; c.saved_at = r.updated_at; showState();
+                return null;
+            } catch (e) { return e.message; }
+        };
+        const uploadImage = async (file) => {
+            const err = await ensureDraft();
+            if (err) return { ok: false, error: 'The draft could not be saved before the image upload: ' + err };
+            return IMGS.prepareAndUpload(API + '/images', c.draft_id, file);
+        };
+        const imagesOpt = IMGS ? { upload: uploadImage, src: (id) => API + '/images/' + encodeURIComponent(id), reserved: () => (c.header.mode === 'custom' ? 1 : 0) } : null;
+        attachEditor(view.querySelector('#ntEditorHost'), ta, note, c.body, () => markDirty(), (ed) => { S.editor = ed; if (IMGS) renderHeader(); },
+            (err, locked) => { if (locked) { bodyLocked = true; ['#ntPreview', '#ntTest', '#ntPrepare', '#ntSave'].forEach(s => { view.querySelector(s).disabled = true; }); } }, imagesOpt);
+        // ---- e-mail header of THIS message (2.2): standard banner, custom image, or none
+        const hbox = view.querySelector('#ntHeaderBox');
+        const hFile = document.createElement('input');
+        Object.assign(hFile, { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true }); hFile.setAttribute('data-header-input', '');
+        const renderHeader = () => {
+            const h = c.header, img = h.mode === 'custom' ? h.image : null;
+            hbox.hidden = false; hbox.setAttribute('data-email-header', h.mode);
+            const opt = (m, label, hint) => `<label class="nt-hmode"><input type="radio" name="ntHeader" value="${m}" data-header-mode="${m}" ${h.mode === m ? 'checked' : ''}> ${label} <small>— ${hint}</small></label>`;
+            hbox.innerHTML = `<label>E-mail header</label><div class="nt-hmodes" role="radiogroup" aria-label="E-mail header">
+                ${opt('standard', 'Standard banner', 'the usual NAT-Lab | GLP banner (default)')}${opt('custom', 'Custom header image', 'your image replaces the banner in this message only')}${opt('none', 'No header', 'the e-mail starts directly with the text')}</div>
+              ${h.mode === 'custom' ? `<div class="nt-hcustom" data-header-custom>${img ? `
+                <div class="nt-hsample" data-header-sample><img src="${API}/images/${encodeURIComponent(img.id)}" alt="${esc(img.alt)}" data-header-image="${esc(img.id)}" style="display:block;width:${img.width}px;max-width:100%;height:auto;margin:${img.align === 'center' ? '0 auto' : img.align === 'right' ? '0 0 0 auto' : '0'};"></div>
+                <div class="nt-hrow"><span>Size</span>${Object.entries(IMG_SIZES).map(([k, w]) => `<button type="button" class="nt-hbtn ${img.width === w ? 'on' : ''}" aria-pressed="${img.width === w}" data-header-size="${k}">${k === 'full' ? 'Full width' : k[0].toUpperCase() + k.slice(1)}</button>`).join('')}
+                  <label>Width <input type="number" min="80" max="552" step="1" value="${img.width}" data-header-width> px</label><small>${c.header_dims ? `proportions kept (${c.header_dims.width} × ${c.header_dims.height} px stored)` : 'proportions always kept'}</small></div>
+                <div class="nt-hrow"><span>Align</span>${['left', 'center', 'right'].map(a => `<button type="button" class="nt-hbtn ${img.align === a ? 'on' : ''}" aria-pressed="${img.align === a}" data-header-align="${a}">${a}</button>`).join('')}</div>
+                <div class="nt-hrow"><span>Alt text</span><input type="text" maxlength="300" value="${esc(img.alt)}" ${img.decorative ? 'disabled' : ''} placeholder="${img.decorative ? 'Decorative — no description' : 'Describe the image for screen readers'}" data-header-alt>
+                  <label><input type="checkbox" ${img.decorative ? 'checked' : ''} data-header-decorative> Decorative</label>
+                  <button type="button" class="nt-hbtn" data-header-replace>Replace image…</button></div>` : `
+                <button type="button" class="btn btn-sm btn-secondary" data-header-choose>Choose header image…</button>
+                <p class="nt-hint">PNG, JPEG or WebP. The image is optimised in your browser (at most 1200 px wide) and checked on the server. Choose an image, or select another header option, before saving.</p>`}</div>` : ''}
+              <p class="nt-hint" id="ntHeaderNote">Applies to this message only. Images in the text are not affected.</p>`;
+            hbox.appendChild(hFile);
+            const set = (patch) => { c.header = { mode: 'custom', image: Object.assign({}, c.header.image, patch) }; markDirty(); renderHeader(); };
+            hbox.querySelectorAll('[data-header-mode]').forEach(r => r.addEventListener('change', () => {
+                const m = r.value;
+                if (m === 'custom') c.header = c.header.mode === 'custom' ? c.header : { mode: 'custom', image: c.last_header_image || null };
+                else { if (c.header.mode === 'custom' && c.header.image) c.last_header_image = c.header.image; c.header = { mode: m }; }
+                markDirty(); renderHeader(); if (S.editor) S.editor.focus();
+            }));
+            const q = (sel) => hbox.querySelector(sel);
+            if (q('[data-header-choose]')) q('[data-header-choose]').addEventListener('click', () => hFile.click());
+            if (q('[data-header-replace]')) q('[data-header-replace]').addEventListener('click', () => hFile.click());
+            hbox.querySelectorAll('[data-header-size]').forEach(b => b.addEventListener('click', () => set({ width: IMG_SIZES[b.dataset.headerSize] })));
+            hbox.querySelectorAll('[data-header-align]').forEach(b => b.addEventListener('click', () => set({ align: b.dataset.headerAlign })));
+            if (q('[data-header-width]')) q('[data-header-width]').addEventListener('change', (e) => { const w = Math.round(Number(e.target.value)); set({ width: Math.min(552, Math.max(80, Number.isFinite(w) && w ? w : 360)) }); });
+            if (q('[data-header-alt]')) q('[data-header-alt]').addEventListener('change', (e) => set({ alt: e.target.value }));
+            if (q('[data-header-decorative]')) q('[data-header-decorative]').addEventListener('change', (e) => set(e.target.checked ? { decorative: true, alt: '' } : { decorative: false }));
+        };
+        hFile.addEventListener('change', async () => {
+            const f = hFile.files && hFile.files[0]; hFile.value = '';
+            if (!f) return;
+            const noteEl = hbox.querySelector('#ntHeaderNote');
+            if (noteEl) { noteEl.textContent = 'Preparing and uploading the image…'; noteEl.className = 'nt-hint'; }
+            if (S.editor && c.header.mode === 'custom' && !c.header.image && S.editor.imageCount() >= 10) { if (noteEl) { noteEl.textContent = 'A message can contain at most 10 images (the header image included).'; noteEl.className = 'message error show'; } return; }
+            const u = await uploadImage(f);
+            if (!u.ok) { renderHeader(); const n2 = hbox.querySelector('#ntHeaderNote'); n2.textContent = u.error; n2.className = 'message error show'; return; }
+            const old = c.header.mode === 'custom' ? c.header.image : null;
+            // a new image starts centred, as wide as it is (at most the e-mail's width); a replaced one keeps its settings
+            c.header = { mode: 'custom', image: { id: u.id, alt: old ? old.alt : '', decorative: old ? old.decorative : false, width: old ? old.width : Math.min(552, Math.max(80, u.width)), align: old ? old.align : 'center' } };
+            c.header_dims = { width: u.width, height: u.height };
+            markDirty(); renderHeader();
+            const n3 = hbox.querySelector('#ntHeaderNote');
+            n3.textContent = old ? 'Header image replaced (size, alignment and text kept).' : 'Header image added. Describe it (alternative text) or mark it as decorative, then save.';
+            n3.className = 'nt-hint ok';
+        });
         view.querySelectorAll('input, select, textarea').forEach(x => { if (x.id !== 'ntDrafts' && x.id !== 'ntTpl' && x.id !== 'ntFind') x.addEventListener('change', () => { sync(); markDirty(); }); });
         view.querySelector('#ntSubject').addEventListener('input', () => { sync(); markDirty(); });
         ta.addEventListener('input', () => { sync(); markDirty(); });
@@ -183,7 +262,7 @@
             const s = ta.selectionStart || ta.value.length; ta.value = ta.value.slice(0, s) + ins + ta.value.slice(ta.selectionEnd || s); ta.focus(); sync(); markDirty();
         }));
         const payload = () => { sync(); return { audience: { groups: c.groups, affiliation: c.affiliation || null, individuals: c.individuals }, subject: c.subject, body: c.body,
-            template_id: c.template_id || null, template_name: c.template_name || null, category: c.category, draft_id: c.draft_id || null, revision: c.draft_id ? c.revision : null }; };
+            header: c.header, template_id: c.template_id || null, template_name: c.template_name || null, category: c.category, draft_id: c.draft_id || null, revision: c.draft_id ? c.revision : null }; };
         view.querySelector('#ntPreview').addEventListener('click', () => preview(payload()));
         view.querySelector('#ntTest').addEventListener('click', async (e) => {
             e.target.disabled = true;
@@ -216,7 +295,8 @@
             const d = (await api('/drafts/' + encodeURIComponent(id))).draft;
             const a = d.audience || {};
             dropEditors(); // the editor still holds the previous message; show() must not copy it over the draft
-            S.compose = Object.assign(emptyCompose(), { groups: a.groups || [], affiliation: a.affiliation || '', individuals: a.individuals || [], subject: d.subject, body: d.body,
+            const hd = d.header && d.header.mode === 'custom' && d.images && d.images[d.header.image.id] ? { width: d.images[d.header.image.id].width, height: d.images[d.header.image.id].height } : null;
+            S.compose = Object.assign(emptyCompose(), { groups: a.groups || [], affiliation: a.affiliation || '', individuals: a.individuals || [], subject: d.subject, body: d.body, header: d.header || { mode: 'standard' }, header_dims: hd,
                 template_id: d.template_id || '', template_name: d.template_name || '', category: d.category || 'general', draft_id: d.id, revision: d.revision, saved_at: d.updated_at, dirty: false });
             await show('compose');
             msg('Draft opened.', 'info');
@@ -236,7 +316,7 @@
               ${r.sample ? `${who}<p class="nt-hint">Rendered for ${esc(r.sample.for)} — subject: <b>${esc(r.sample.subject)}</b></p><iframe class="nt-frame" sandbox="" referrerpolicy="no-referrer"></iframe>
                 <details><summary>Plain-text version</summary><pre class="nt-pre" id="ntPrevText"></pre></details>` : ''}`;
             if (r.sample) {
-                box.querySelector('iframe').srcdoc = r.sample.html;
+                showEmail(box.querySelector('iframe'), r.sample.html, (n) => { const w = document.createElement('p'); w.className = 'message error show'; w.textContent = (n === 1 ? 'One image' : n + ' images') + ' of this e-mail could not be loaded for display.'; box.querySelector('iframe').after(w); });
                 box.querySelector('#ntPrevText').textContent = r.sample.text;
                 const sel = box.querySelector('#ntPrevFor');
                 if (sel) sel.addEventListener('change', () => preview(p, sel.value));
@@ -337,7 +417,7 @@
             ${rs.length > 1 ? `<label class="nt-prevfor">Recipient <select id="ntSentWho">${rs.map(r => `<option value="${esc(r.id)}" ${r.id === d.sample_recipient_id ? 'selected' : ''}>${esc(r.name)}${r.recipient_role === 'cc' ? ' (copy)' : ''}</option>`).join('')}</select></label>` : ''}
             <p class="nt-hint" id="ntSentSubj"></p><iframe class="nt-frame" sandbox="" referrerpolicy="no-referrer"></iframe>
             <details><summary>Plain-text version</summary><pre class="nt-pre" id="ntSentText"></pre></details></details>`;
-        const put = (subject, html, text) => { el.querySelector('#ntSentSubj').textContent = 'Subject: ' + subject; el.querySelector('iframe').srcdoc = html; el.querySelector('#ntSentText').textContent = text; };
+        const put = (subject, html, text) => { el.querySelector('#ntSentSubj').textContent = 'Subject: ' + subject; showEmail(el.querySelector('iframe'), html, (n) => msg((n === 1 ? 'One image' : n + ' images') + ' of this e-mail could not be loaded for display.', 'error')); el.querySelector('#ntSentText').textContent = text; };
         put(d.sample ? d.sample.sent_subject : '', d.sample_html, d.sample ? d.sample.sent_text : '');
         const sel = el.querySelector('#ntSentWho');
         if (sel) sel.addEventListener('change', async () => {

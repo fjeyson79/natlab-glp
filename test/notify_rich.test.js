@@ -64,10 +64,10 @@ test('limits: list depth, element count, serialized size; control characters rem
     assert.deepStrictEqual(r.value.content[0].content, [T('abc'), { type: 'hardBreak' }, T('d')]);
 });
 
-test('versioning: only notify-rich-v1 is accepted; anything that looks formatted but is not is refused', () => {
+test('versioning: only notify-rich-v1 and v2 are accepted; anything that looks formatted but is not is refused', () => {
     const good = body(doc(P(T('x'))));
     assert.ok(rich.isRichBody(good) && rich.looksFormatted(good));
-    for (const b of ['{"format":"notify-rich-v2","doc":{"type":"doc","content":[]}}', ' { "format" : "notify-rich-v1", "doc": {} }',
+    for (const b of ['{"format":"notify-rich-v9","doc":{"type":"doc","content":[]}}', ' { "format" : "notify-rich-v1", "doc": {} }',
         '{"format":"notify-rich-v1","doc":{"type":"doc","content":[]},"html":"<b>x</b>"}', '{"format":"notify-rich-v1","doc":', '{"format":"notify-rich-v1"']) {
         assert.ok(rich.looksFormatted(b), b);
         assert.strictEqual(rich.parseRichBody(b, OPTS).ok, false, b);
@@ -116,7 +116,7 @@ test('renderFor: a formatted body uses the NAT-Lab shell (banner, footer) unchan
 });
 
 test('renderFor refuses (throws on) a body that looks formatted but is invalid: never rendered or sent as raw JSON', () => {
-    for (const b of ['{"format":"notify-rich-v2","doc":{}}', '{"format":"notify-rich-v1","doc":{"type":"doc","content":[{"type":"image"}]}}', '{"format":"notify-rich-v1"']) {
+    for (const b of ['{"format":"notify-rich-v9","doc":{}}', '{"format":"notify-rich-v1","doc":{"type":"doc","content":[{"type":"image"}]}}', '{"format":"notify-rich-v1"']) {
         assert.throws(() => nc.renderFor({ name: 'A' }, 'S', b, {}), /formatted message refused/);
     }
 });
@@ -133,7 +133,7 @@ test('content checks for formatted messages: same rules as plain text, per text 
     assert.ok(problems('S', body(doc(P(T('x', link('{{zoom_link}}')))))).some(p => p.includes('exactly one meeting group')));
     assert.deepStrictEqual(problems('S', body(doc(P(T('x', link('{{zoom_link}}'))))), { meetingGroup: { name: 'G', zoom: 'https://z.example/1' } }), []);
     assert.deepStrictEqual(problems('S', body(doc(P(T('x'.repeat(20001)))))), ['Message is longer than 20000 characters.']);
-    assert.deepStrictEqual(problems('', '{"format":"notify-rich-v2"}'), ['Subject is empty.', 'The formatted message cannot be used (unsupported message format (only notify-rich-v1 is supported)).']);
+    assert.deepStrictEqual(problems('', '{"format":"notify-rich-v9"}'), ['Subject is empty.', 'The formatted message cannot be used (unsupported message format (only notify-rich-v1 and notify-rich-v2 are supported)).']);
 });
 
 test('stored form: plain bodies are kept exactly; formatted bodies are rebuilt canonically; invalid ones refused', () => {

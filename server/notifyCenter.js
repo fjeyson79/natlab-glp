@@ -27,6 +27,9 @@ const crypto = require('crypto');
 const express = require('express');
 const notify = require('./notify');
 const rich = require('./notify2/rich'); // GLP-NOTIFY 2.1: formatted messages (generic module)
+const nimg = require('./notify2/images'); // GLP-NOTIFY 2.2: inline images (generic module)
+const { createImageStore } = require('./notify2/imageStore');
+const multer = require('multer');
 
 const MAX_RECIPIENTS = 60;              // per message (bulk protection)
 const MAX_SUBJECT = 200;
@@ -196,6 +199,24 @@ const SCHEMA = [
             ALTER TABLE notify_templates ADD CONSTRAINT notify_templates_body_len CHECK (length(body) <= ${rich.LIMITS.serialized});
         END IF;
      END $$`,
+    // GLP-NOTIFY 2.2 (additive): an e-mail with inline images (cid:nimg-… in its frozen HTML)
+    // may only be handed to the provider by a release that attaches the images. Such a release
+    // claims the row in a transaction that sets notify.cid_delivery = 'on'; an older release
+    // (rollback) cannot claim it: the row stays QUEUED, untouched, until a capable release
+    // runs again — it is never sent with missing images.
+    `CREATE OR REPLACE FUNCTION notify_cid_delivery_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+     BEGIN
+        IF OLD.status = 'QUEUED' AND NEW.status = 'SENDING' AND position('cid:nimg-' in NEW.sent_html) > 0
+           AND COALESCE(current_setting('notify.cid_delivery', true), '') <> 'on' THEN
+            RAISE EXCEPTION 'notify: e-mail % has inline images; it can only be sent by a release with inline-image delivery', OLD.id;
+        END IF;
+        RETURN NEW;
+     END $$`,
+    `DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'notify_recipients_cid_guard') THEN
+            CREATE TRIGGER notify_recipients_cid_guard BEFORE UPDATE OF status ON notify_recipients FOR EACH ROW EXECUTE FUNCTION notify_cid_delivery_guard();
+        END IF;
+     END $$`,
     `CREATE INDEX IF NOT EXISTS idx_notify_messages_created ON notify_messages(created_at DESC)`,
     `CREATE INDEX IF NOT EXISTS idx_notify_messages_status ON notify_messages(status)`,
     `CREATE INDEX IF NOT EXISTS idx_notify_recipients_message ON notify_recipients(message_id)`,
@@ -245,6 +266,7 @@ function textToHtml(text) {
         return `<p style="margin:0 0 12px;">${out.replace(/\n/g, '<br>')}</p>`;
     }).join('');
 }
+const STANDARD_BANNER = '<div style="background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;">NAT-Lab | GLP</div>\n';
 function renderFor(recipient, subject, body, ctx) {
     const cfg = notify.config();
     const full = notify.oneLine(recipient.name, 120);
@@ -254,36 +276,52 @@ function renderFor(recipient, subject, body, ctx) {
         meeting_group: ctx.meetingGroup ? ctx.meetingGroup.name : '', zoom_link: ctx.meetingGroup ? (ctx.meetingGroup.zoom || '') : '',
     };
     const s = notify.oneLine(fill(subject, values), 250);
-    let text, inner;
+    let text, inner, banner = STANDARD_BANNER;
     if (rich.looksFormatted(body)) {
         // GLP-NOTIFY 2.1: a formatted message is rebuilt and rendered from its document; one that
         // cannot be read is refused here (never rendered or sent as raw JSON).
         const d = rich.parseRichBody(String(body), RICH_OPTS);
         if (!d.ok) throw new Error('notify: formatted message refused (' + d.error + ')');
+        // GLP-NOTIFY 2.2: every image (text and header) must be a known stored image; one that
+        // is not is refused here — an e-mail is never frozen or sent with a missing image.
+        const known = (ctx && ctx.images) || new Map();
+        const missing = rich.imageIds(d.value, d.header).filter(id => !known.has(id));
+        if (missing.length) throw new Error('notify: formatted message refused (image not available)');
+        const image = (id) => { const m = known.get(id); return m ? { src: 'cid:' + nimg.cidOf(id), width: m.width, height: m.height } : null; };
         const href = (h) => h === '{{portal_link}}' ? values.portal_link : h === '{{zoom_link}}' ? (/^https:\/\//.test(values.zoom_link) ? values.zoom_link : null) : h;
-        const r = rich.renderDoc(d.value, (t) => fill(t, values), href, RICH_STYLE);
-        text = r.text.join('\n\n'); inner = r.html;
+        const r = rich.renderDoc(d.value, (t) => fill(t, values), href, RICH_STYLE, image);
+        const head = [];
+        if (d.header.mode === 'none') banner = '';
+        else if (d.header.mode === 'custom') {
+            // the message's own header image replaces the standard banner (this message only)
+            const hi = d.header.image;
+            banner = `<div style="background:#f8f9fa;padding:20px 24px 4px;border-radius:8px 8px 0 0;">${rich.imageTag(hi, image(hi.id))}</div>\n`;
+            if (!hi.decorative) head.push(`[Image: ${hi.alt}]`);
+        }
+        text = head.concat(r.text).join('\n\n'); inner = r.html;
     } else {
         text = fill(body, values); inner = textToHtml(text);
     }
     const footer = 'Sent by the NAT-Lab PI through the NAT-Lab GLP portal.' + (cfg.replyTo ? ` Replies go to ${cfg.replyTo}.` : '');
     const html = `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;">
-<div style="background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;">NAT-Lab | GLP</div>
-<div style="padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;">${inner}</div>
+${banner}<div style="padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;">${inner}</div>
 <div style="padding:12px;text-align:center;font-size:12px;color:#888;">${notify.esc(footer)}</div>
 </body></html>`;
     return { subject: s, text: text + '\n\n--\n' + footer + '\n', html };
 }
 
 // -------------------------------------------------------------- module
-function createNotifyCenter({ pool, requirePI, spacingMs }) {
+function createNotifyCenter({ pool, requirePI, spacingMs, imageStorage }) {
     const SPACING = Number.isFinite(spacingMs) ? spacingMs : 600;
+    // GLP-NOTIFY 2.2: inline images (private storage adapter supplied by the server; absent = images unavailable)
+    const images = createImageStore({ pool, storage: imageStorage || null });
     const running = new Set();
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     const log = (event, outcome, extra) => console.log(`[NOTIFY] event=${event} outcome=${outcome}${extra ? ' ' + extra : ''}`);
 
     async function ensureSchema() {
         for (const sql of SCHEMA) await pool.query(sql);
+        await images.ensureSchema();
     }
 
     // ---------------------------------------------------------- settings
@@ -437,7 +475,10 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
             if (!d.ok) return [...new Set(problems.concat(`The formatted message cannot be used (${d.error}).`))];
             const w = rich.walk(d.value);
             const visible = w.texts.join('');
-            if (!visible.trim()) problems.push('Message is empty.');
+            // GLP-NOTIFY 2.2: every image is described or explicitly decorative
+            if (w.images.some(i => !i.decorative && !i.alt)) problems.push('An image has no alternative text — describe it, or mark it as decorative.');
+            if (d.header.mode === 'custom' && !d.header.image.decorative && !d.header.image.alt) problems.push('The header image has no alternative text — describe it, or mark it as decorative.');
+            if (!visible.trim() && !w.images.length) problems.push('Message is empty.');
             if (visible.length > MAX_BODY) problems.push(`Message is longer than ${MAX_BODY} characters.`);
             texts = w.texts.concat(w.hrefs.filter(h => /^\{\{/.test(h)));
         } else {
@@ -456,12 +497,53 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
     // GLP-NOTIFY 2.1: the stored form of a body. Plain text is kept exactly as written; a formatted
     // body is rebuilt from the allowlist and stored in its canonical form; anything that claims to
     // be formatted but is not a valid notify-rich-v1 document is refused.
-    function canonicalBody(raw) {
+    // GLP-NOTIFY 2.2: `header` (optional) = the message's e-mail header, sent beside the body; it
+    // replaces the header stored in the body. A plain-text message with a non-standard header
+    // becomes a formatted document (the header belongs to the document).
+    function canonicalBody(raw, header) {
         const b = String(raw === undefined || raw === null ? '' : raw);
-        if (!rich.looksFormatted(b)) return b.length > rich.LIMITS.serialized ? { error: `Message is longer than ${MAX_BODY} characters.` } : { body: b };
-        const d = rich.parseRichBody(b, RICH_OPTS);
-        if (!d.ok) return { error: `The formatted message cannot be used (${d.error}).` };
-        return { body: rich.serializeDoc(d.value) };
+        const h = header === undefined ? null : rich.normalizeHeader(header);
+        if (h && !h.ok) return { error: `The e-mail header cannot be used (${h.error}).` };
+        let doc, head;
+        if (!rich.looksFormatted(b)) {
+            if (!h || h.value.mode === 'standard') return b.length > rich.LIMITS.serialized ? { error: `Message is longer than ${MAX_BODY} characters.` } : { body: b };
+            if (b.length > MAX_BODY) return { error: `Message is longer than ${MAX_BODY} characters.` };
+            doc = rich.plainToDoc(b); head = h.value;
+        } else {
+            const d = rich.parseRichBody(b, RICH_OPTS);
+            if (!d.ok) return { error: `The formatted message cannot be used (${d.error}).` };
+            doc = d.value; head = h ? h.value : d.header;
+        }
+        const out = rich.serializeDoc(doc, head);
+        const chk = rich.parseRichBody(out, RICH_OPTS); // the merged message obeys every rule (e.g. 10 images with the header)
+        if (!chk.ok) return { error: `The formatted message cannot be used (${chk.error}).` };
+        return { body: out };
+    }
+    // The stored body split for the editor: the document without its header, and the header.
+    function splitBody(body) {
+        if (!rich.isRichBody(body)) return { body, header: rich.STANDARD_HEADER };
+        const d = rich.parseRichBody(body, RICH_OPTS);
+        if (!d.ok) return { body, header: rich.STANDARD_HEADER };
+        return { body: rich.serializeDoc(d.value, rich.STANDARD_HEADER), header: d.header };
+    }
+    // GLP-NOTIFY 2.2: the images of a (canonical) body — known, within the 4 MB per message, and
+    // (verify) their stored bytes intact. Returns the records for rendering.
+    async function imageCheck(body, verify) {
+        const none = { problems: [], map: new Map(), unavailable: false };
+        if (!rich.isRichBody(body)) return none;
+        const d = rich.parseRichBody(body, RICH_OPTS);
+        if (!d.ok) return none; // reported by contentProblems
+        const ids = rich.imageIds(d.value, d.header);
+        if (!ids.length) return none;
+        if (!images.available()) return { problems: ['Images cannot be used right now: the image store is not configured.'], map: new Map(), unavailable: true };
+        const map = await images.records(ids);
+        const problems = images.problems(ids, map);
+        let unavailable = false;
+        if (verify && !problems.length) {
+            const v = await images.verify(map, ids);
+            if (!v.ok) { unavailable = true; problems.push(`${v.unavailable.length === 1 ? 'An image' : v.unavailable.length + ' images'} of this message cannot be read from the image store (missing or altered); nothing can be sent until ${v.unavailable.length === 1 ? 'it is' : 'they are'} removed or replaced.`); }
+        }
+        return { problems, map, unavailable };
     }
     // Is this recipient row still allowed to receive its e-mail right now?
     async function stillEligible(msg, rcpt) {
@@ -481,6 +563,15 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
     }
 
     // ------------------------------------------------------------ worker
+    async function withClient(fn) {
+        const cl = await pool.connect();
+        try {
+            await cl.query('BEGIN');
+            const r = await fn(cl);
+            await cl.query('COMMIT');
+            return r;
+        } catch (e) { await cl.query('ROLLBACK').catch(() => {}); throw e; } finally { cl.release(); }
+    }
     async function finalize(messageId) {
         const r = await pool.query(`SELECT status, count(*)::int n FROM notify_recipients WHERE message_id = $1 GROUP BY status`, [messageId]);
         const n = Object.fromEntries(r.rows.map(x => [x.status, x.n]));
@@ -502,6 +593,7 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
         if (!m || m.status === 'DRAFT' || m.status === 'DISCARDED') return;
         await pool.query(`UPDATE notify_messages SET status = 'SENDING', updated_at = now() WHERE id = $1`, [messageId]);
         let first = true;
+        const imgCache = { records: new Map(), bytes: new Map() }; // each image read once per run
         for (;;) {
             const g = await gate(m.kind, m.category);
             if (!g.ok) {
@@ -515,11 +607,15 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
                 } else log('message.send', 'held', `message=${messageId} reason=${g.code}`);
                 break;
             }
-            // claim exactly one row (two workers can never send the same row)
-            const c = await pool.query(`UPDATE notify_recipients SET status = 'SENDING', attempts = attempts + 1,
+            // claim exactly one row (two workers can never send the same row); this release
+            // delivers inline images, so it declares so to the database guard (GLP-NOTIFY 2.2)
+            const c = await withClient(async (cl) => {
+                await cl.query(`SELECT set_config('notify.cid_delivery', 'on', true)`);
+                return cl.query(`UPDATE notify_recipients SET status = 'SENDING', attempts = attempts + 1,
                     first_attempt_at = COALESCE(first_attempt_at, now()), last_attempt_at = now(), updated_at = now()
                 WHERE id = (SELECT id FROM notify_recipients WHERE message_id = $1 AND status = 'QUEUED' ORDER BY queued_at, id LIMIT 1 FOR UPDATE SKIP LOCKED)
                 RETURNING *`, [messageId]);
+            });
             const rc = c.rows[0];
             if (!rc) break;
             if (!first && SPACING > 0) await sleep(SPACING); // provider rate limit
@@ -530,7 +626,16 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
                 await pool.query(`UPDATE notify_recipients SET status = 'SKIPPED', skip_reason = $2, updated_at = now() WHERE id = $1`, [rc.id, notOk]);
                 continue;
             }
-            const out = await notify.deliver({ event: 'notify.' + m.kind, to: rc.email, subject: rc.sent_subject, html: rc.sent_html, text: rc.sent_text, idempotencyKey: rc.dedupe_key });
+            // GLP-NOTIFY 2.2: exactly the images this frozen e-mail shows, read and verified now;
+            // one missing or altered -> FAILED (nothing sent; "Resend" retries with the same key).
+            let attachments = [];
+            try { attachments = await images.attachmentsFor(rc.sent_html, imgCache); } catch (_) { attachments = null; }
+            if (attachments === null) {
+                await pool.query(`UPDATE notify_recipients SET status = 'FAILED', error = 'image_unavailable', updated_at = now() WHERE id = $1`, [rc.id]);
+                log('message.send', 'failed', `message=${messageId} reason=image_unavailable`);
+                continue;
+            }
+            const out = await notify.deliver({ event: 'notify.' + m.kind, to: rc.email, subject: rc.sent_subject, html: rc.sent_html, text: rc.sent_text, idempotencyKey: rc.dedupe_key, attachments });
             if (out.status === 'accepted') {
                 await pool.query(`UPDATE notify_recipients SET status = 'ACCEPTED', provider_id = $2, error = NULL, accepted_at = now(), updated_at = now() WHERE id = $1`, [rc.id, out.id]);
             } else if (out.status === 'disabled') {
@@ -655,15 +760,18 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
         });
     }));
 
-    async function prepare(body) {
+    async function prepare(body, verify) {
         const v = validateSpec(body.audience);
         if (v.error) return { error: v.error };
         const subject = String(body.subject || '');
-        const cb = canonicalBody(body.body);
+        const cb = canonicalBody(body.body, body.header);
         const text = cb.error ? String(body.body || '') : cb.body;
         const aud = await resolveAudience(v.spec);
         const problems = contentProblems(subject, text, aud);
         if (cb.error && !problems.includes(cb.error)) problems.push(cb.error);
+        const ic = cb.error ? { problems: [], map: new Map() } : await imageCheck(text, verify);
+        problems.push(...ic.problems);
+        aud.images = ic.map;
         if (!aud.recipients.length) problems.push('No eligible recipients.');
         if (aud.recipients.length > MAX_RECIPIENTS) problems.push(`More than ${MAX_RECIPIENTS} recipients.`);
         return { spec: v.spec, subject, text, aud, problems };
@@ -689,8 +797,13 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
         const v = validateSpec((req.body || {}).audience || { groups: [] });
         if (v.error) return fail(res, 400, 'invalid_audience', v.error);
         const aud = await resolveAudience(v.spec);
-        const subject = String((req.body || {}).subject || ''), text = String((req.body || {}).body || '');
+        const subject = String((req.body || {}).subject || '');
+        // GLP-NOTIFY 2.2: the test e-mail is the message as it would be sent (header and images included)
+        const cb = (req.body || {}).header === undefined ? { body: String((req.body || {}).body || '') } : canonicalBody((req.body || {}).body, req.body.header);
+        if (cb.error) return fail(res, 400, 'invalid_content', cb.error);
+        const text = cb.body;
         const problems = contentProblems(subject, text, aud);
+        if (!problems.length) { const ic = await imageCheck(text, true); problems.push(...ic.problems); aud.images = ic.map; }
         if (problems.length) return fail(res, 400, 'invalid_content', problems.join(' '));
         const sample = aud.recipients[0] || { name: req.session.user.name || 'PI', affiliation: '' };
         const r = renderFor(sample, subject, text, aud);
@@ -708,7 +821,7 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
 
     router.post('/drafts', wrapRoute(async (req, res) => {
         const b = req.body || {};
-        const p = await prepare(b);
+        const p = await prepare(b, true); // images verified (stored bytes intact) before a confirmation is offered
         if (p.error) return fail(res, 400, 'invalid_audience', p.error);
         if (p.problems.length) return fail(res, 400, 'invalid_content', p.problems.join(' '));
         const tpl = b.template_id ? String(b.template_id).slice(0, 60) : null;
@@ -754,12 +867,13 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
         if (v.error) return fail(res, 400, 'invalid_audience', v.error);
         const subject = String(b.subject || '');
         if (subject.length > MAX_SUBJECT) return fail(res, 400, 'invalid_content', `Subject is longer than ${MAX_SUBJECT} characters.`);
-        const cb = canonicalBody(b.body);
+        const cb = canonicalBody(b.body, b.header);
         if (cb.error) return fail(res, 400, 'invalid_content', cb.error);
         if (!rich.isRichBody(cb.body) && cb.body.length > MAX_BODY) return fail(res, 400, 'invalid_content', `Message is longer than ${MAX_BODY} characters.`);
         if (rich.isRichBody(cb.body) && rich.docText(rich.parseRichBody(cb.body, RICH_OPTS).value).length > MAX_BODY) return fail(res, 400, 'invalid_content', `Message is longer than ${MAX_BODY} characters.`);
         const aud = await resolveAudience(v.spec);
         const problems = contentProblems(subject, cb.body, aud);
+        problems.push(...(await imageCheck(cb.body, false)).problems); // reported, not refused (a draft may be incomplete)
         if (!aud.recipients.length) problems.push('No eligible recipients.');
         if (aud.recipients.length > MAX_RECIPIENTS) problems.push(`More than ${MAX_RECIPIENTS} recipients.`);
         const d = { cat: String(b.category || 'general').slice(0, 40), tpl: b.template_id ? String(b.template_id).slice(0, 60) : null,
@@ -790,7 +904,12 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
             FROM notify_messages WHERE id = $1`, [req.params.id])).rows[0];
         if (!m || m.kind !== 'manual') return fail(res, 404, 'not_found', 'Draft not found.');
         if (m.status !== 'DRAFT') return fail(res, 409, 'not_draft', 'This message is no longer a draft (it was sent or discarded).');
-        res.json({ draft: m });
+        // GLP-NOTIFY 2.2: the editor gets the document without its header, and the header beside it
+        const sp = splitBody(m.body);
+        const ids = rich.isRichBody(m.body) && rich.parseRichBody(m.body, RICH_OPTS).ok ? (() => { const d = rich.parseRichBody(m.body, RICH_OPTS); return rich.imageIds(d.value, d.header); })() : [];
+        const recs = ids.length ? await images.records(ids) : new Map();
+        res.json({ draft: Object.assign({}, m, { body: sp.body, header: sp.header, stored_body: m.body,
+            images: Object.fromEntries([...recs.values()].map(x => [x.id, { width: x.width, height: x.height, bytes: x.bytes, content_type: x.content_type }])) }) });
     }));
 
     router.post('/messages/:id/discard', wrapRoute(async (req, res) => {
@@ -820,6 +939,10 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
             const aud = await resolveAudience(m.audience && m.audience.groups ? m.audience : { groups: [], individuals: [], affiliation: null });
             const problems = contentProblems(m.subject, m.body, aud);
             if (problems.length) { await client.query('ROLLBACK'); return fail(res, 409, 'invalid_content', problems.join(' ')); }
+            // GLP-NOTIFY 2.2: every image known, within the limits and intact BEFORE anything is queued
+            const ic = await imageCheck(m.body, true);
+            if (ic.problems.length) { await client.query('ROLLBACK'); return fail(res, 409, ic.unavailable ? 'image_unavailable' : 'invalid_content', ic.problems.join(' ')); }
+            aud.images = ic.map;
             count = aud.recipients.length;
             if (!Number.isInteger(expected) || expected !== m.recipient_count || count !== m.recipient_count || count < 1 || count > MAX_RECIPIENTS) {
                 await client.query('ROLLBACK');
@@ -894,6 +1017,51 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
         res.json({ sent: r });
     }));
 
+    // ------------------------------------------------------- images (2.2)
+    // Upload one image for a saved draft (Insert image, drag and drop, paste, header image). The
+    // browser has optimised it, but nothing it says is trusted: the bytes are validated and
+    // cleaned on the server, the storage key is derived from their SHA-256, and the draft must
+    // exist and still be a draft. The answer is the image's id and size, never a storage address.
+    const imageUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: Math.floor(nimg.IMAGE_LIMITS.maxBytes * 1.25), files: 1, fields: 4, parts: 5, fieldSize: 200 } });
+    router.post('/images', (req, res, next) => {
+        if (!images.available()) return fail(res, 503, 'storage-unavailable', 'The image store is not configured.');
+        if (rateLimited('img:' + actor(req), 60, 10 * 60000)) return fail(res, 429, 'rate_limited', 'Too many image uploads. Try again in a few minutes.');
+        imageUpload.single('file')(req, res, (err) => {
+            if (!err) return next();
+            if (err.code === 'LIMIT_FILE_SIZE') return fail(res, 413, 'too-large', nimg.ERRORS['too-large']);
+            return fail(res, 400, 'empty', 'The upload could not be read.');
+        });
+    }, wrapRoute(async (req, res) => {
+        const draftId = String((req.body || {}).draft_id || '');
+        if (!isUuid(draftId)) return fail(res, 404, 'not-found', 'Save the draft before inserting images.');
+        if (!req.file || !req.file.buffer || !req.file.buffer.length) return fail(res, 400, 'empty', nimg.ERRORS.empty);
+        const r = await images.store({ bytes: req.file.buffer, messageId: draftId, actor: actor(req) });
+        if (!r.ok) {
+            const st = r.error === 'storage-unavailable' ? 503 : r.error === 'not-found' ? 404 : r.error === 'not-draft' ? 409 : r.error === 'storage-full' ? 507 : r.error === 'too-large' ? 413 : 422;
+            const msg = nimg.ERRORS[r.error] || ({ 'storage-unavailable': 'The image store is not reachable at the moment. Nothing was changed.', 'not-found': 'Draft not found.',
+                'not-draft': 'This message is no longer a draft.', 'storage-full': 'The image store is full (200 MB).' })[r.error] || 'The image could not be stored.';
+            log('image.store', 'refused', `message=${draftId} reason=${r.error}`);
+            return fail(res, st, r.error, msg);
+        }
+        log('image.store', r.deduplicated ? 'deduplicated' : 'stored', `message=${draftId} image=${r.image.id} bytes=${r.image.bytes}`);
+        res.json({ ok: true, id: r.image.id, width: r.image.width, height: r.image.height, bytes: r.image.bytes, content_type: r.image.content_type, deduplicated: r.deduplicated });
+    }));
+    router.get('/images/usage', wrapRoute(async (req, res) => { res.json(await images.usage()); }));
+    // One stored image for the PI's editor, Preview and History (recipients receive it inside the
+    // e-mail). Served only from its record's key and only if the bytes still match the SHA-256.
+    router.get('/images/:id', wrapRoute(async (req, res) => {
+        const nf = () => res.status(404).type('text/plain').send('Not found');
+        if (!nimg.isImageId(req.params.id) || !images.available()) return nf();
+        const rec = (await images.records([req.params.id])).get(req.params.id);
+        if (!rec) return nf();
+        const b = await images.read(rec);
+        if (!b) return nf();
+        res.set({ 'Content-Type': rec.content_type, 'Content-Length': String(b.length), 'Content-Disposition': `inline; filename="notify-image.${rec.content_type === 'image/png' ? 'png' : 'jpg'}"`,
+            'Cache-Control': 'private, max-age=86400, immutable', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox",
+            'Cross-Origin-Resource-Policy': 'same-origin', 'Referrer-Policy': 'no-referrer' });
+        res.end(b);
+    }));
+
     // ---------------------------------------------------------- templates
     router.get('/templates', wrapRoute(async (req, res) => {
         const r = await pool.query(`SELECT id, name, category, subject, body, archived_at, created_by, updated_at FROM notify_templates ORDER BY archived_at NULLS FIRST, name`);
@@ -906,6 +1074,8 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
         const cb = canonicalBody(b.body); // GLP-NOTIFY 2.1: plain kept as written; formatted rebuilt
         if (cb.error) return { error: cb.error };
         const body = cb.body;
+        // GLP-NOTIFY 2.2: images and the e-mail header belong to one message, never to a template
+        if (body.startsWith(`{"format":"${rich.RICH_FORMAT_V2}"`)) return { error: 'Templates cannot contain images or a custom e-mail header; add them to the message after using the template.' };
         const probs = contentProblems(subject, body, { meetingGroup: { name: 'x', zoom: 'x' } }); // variables are checked again when sending
         if (probs.length) return { error: probs.join(' ') };
         return { name, subject, body, category };
@@ -971,7 +1141,7 @@ function createNotifyCenter({ pool, requirePI, spacingMs }) {
     }));
 
     return { router, ensureSchema, recover, isCategoryEnabled, enqueueAutomatic, emit: events.emit, startWorker, idle,
-             _internals: { resolveAudience, eligiblePool, renderFor, contentProblems, variablesIn, textToHtml, gate, settings, canonicalBody } };
+             _internals: { resolveAudience, eligiblePool, renderFor, contentProblems, variablesIn, textToHtml, gate, settings, canonicalBody, splitBody, imageCheck, images } };
 }
 
 module.exports = { createNotifyCenter, renderFor, variablesIn, textToHtml, fill, SYSTEM_TEMPLATES, CATEGORIES, OPTIONS, VARIABLES, MAX_RECIPIENTS, MAX_BODY, RICH_OPTS };

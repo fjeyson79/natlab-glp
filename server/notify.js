@@ -102,7 +102,7 @@ function log(event, outcome, extra) {
 // deliver twice (Resend keeps the key for 24 h). Returns { ok, outcome, http, id,
 // ambiguous }. `ambiguous` = it is unknown whether the provider accepted it.
 // Never throws.
-async function post(path, body, idempotencyKey, event) {
+async function post(path, body, idempotencyKey, event, timeoutMs) {
     const cfg = config();
     if (!cfg.enabled) { log(event, 'skipped', 'reason=not-configured'); return { ok: false, outcome: 'skipped' }; }
     const url = cfg.endpoint + path;
@@ -119,7 +119,7 @@ async function post(path, body, idempotencyKey, event) {
                 },
                 body: JSON.stringify(body),
                 redirect: 'error',
-                signal: AbortSignal.timeout(cfg.timeoutMs)
+                signal: AbortSignal.timeout(timeoutMs || cfg.timeoutMs)
             });
             let id = null;
             try { const j = JSON.parse(Buffer.from(await r.arrayBuffer()).toString('utf8') || 'null'); id = j && typeof j.id === 'string' ? j.id.slice(0, 100) : null; } catch (_) { /* body not needed */ }
@@ -140,7 +140,11 @@ async function post(path, body, idempotencyKey, event) {
     return last;
 }
 
-async function sendEmail({ event, to, subject, html, text, idempotencyKey }) {
+// GLP-NOTIFY 2.2: `attachments` = inline images ({ filename, content (base64), content_type,
+// content_id }) referred to by Content-ID in the HTML. Absent or empty = the request is
+// exactly as before. A request with images may take longer (up to ~5.5 MB).
+const IMAGE_TIMEOUT_MS = 60000;
+async function sendEmail({ event, to, subject, html, text, idempotencyKey, attachments }) {
     try {
         const cfg = config();
         if (!cfg.enabled) { log(event, 'skipped', 'reason=not-configured'); return { ok: false, outcome: 'skipped' }; }
@@ -148,7 +152,9 @@ async function sendEmail({ event, to, subject, html, text, idempotencyKey }) {
         if (recipients.length === 0) { log(event, 'skipped', 'reason=no-recipient'); return { ok: false, outcome: 'skipped' }; }
         const body = { from: cfg.from, to: recipients, subject: oneLine(subject, 250), html, text };
         if (cfg.replyTo) body.reply_to = cfg.replyTo;
-        return await post('', body, idempotencyKey, event);
+        const inline = Array.isArray(attachments) && attachments.length ? attachments : null;
+        if (inline) body.attachments = inline.map(a => ({ filename: a.filename, content: a.content, content_type: a.content_type, content_id: a.content_id }));
+        return await post('', body, idempotencyKey, event, inline ? Math.max(cfg.timeoutMs, IMAGE_TIMEOUT_MS) : undefined);
     } catch (_) {
         log(event, 'failed', 'reason=internal');
         return { ok: false, outcome: 'failed' };
@@ -158,10 +164,10 @@ async function sendEmail({ event, to, subject, html, text, idempotencyKey }) {
 // One e-mail to ONE address (never CC/BCC) for the Notify outbox. Returns
 // { status: 'accepted' | 'failed' | 'uncertain' | 'disabled', id, code }.
 // 'accepted' = Resend accepted the request (NOT proof of delivery).
-async function deliver({ event, to, subject, html, text, idempotencyKey }) {
+async function deliver({ event, to, subject, html, text, idempotencyKey, attachments }) {
     if (!config().enabled) return { status: 'disabled', code: 'sending_disabled' };
     if (!validEmail(to)) return { status: 'failed', code: 'invalid_address' };
-    const r = await sendEmail({ event, to: String(to).trim(), subject, html, text, idempotencyKey });
+    const r = await sendEmail({ event, to: String(to).trim(), subject, html, text, idempotencyKey, ...(attachments && attachments.length ? { attachments } : {}) });
     if (r.ok) return { status: 'accepted', id: r.id || null };
     if (r.outcome === 'skipped') return { status: 'disabled', code: 'sending_disabled' };
     const code = r.http ? 'http_' + r.http : (r.reason || 'internal');
