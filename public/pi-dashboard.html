@@ -2838,6 +2838,15 @@
 
                 <!-- Recovery Result -->
                 <div id="backupRecoveryResult" style="display:none;margin-top:15px;"></div>
+
+                <!-- GLP-NOTIFY 2.2b: Notify images (separate from laboratory files; the flow above is unchanged) -->
+                <div id="notifyImgBackup" style="margin-top:18px;border-top:1px solid #e2e8f0;padding-top:12px;">
+                    <h3 style="font-size:15px;margin:0 0 6px;color:#1a365d;">Notify images</h3>
+                    <p style="color:#555;font-size:13px;margin:0 0 8px;">Images used in Notify e-mails are kept apart from laboratory files. Check them against the selected recovery point, and restore any that are missing or damaged. Only copies that match the image's recorded SHA-256 fingerprint are restored; nothing is deleted.</p>
+                    <button class="btn btn-secondary" onclick="notifyImagesCheck()" id="notifyImgCheckBtn">Check Notify images</button>
+                    <button class="btn btn-warning" onclick="notifyImagesRestore()" id="notifyImgRestoreBtn">Restore Notify images</button>
+                    <div id="notifyImgResult" style="margin-top:10px;font-size:13px;"></div>
+                </div>
             </div>
         </div>
 
@@ -10491,6 +10500,55 @@ function dicBuildPdfViewerSrc(fileUrl) {
             } finally {
                 document.getElementById('backupRecoverBtn').disabled = false;
             }
+        }
+
+        // --- GLP-NOTIFY 2.2b: Notify images check / restore ---
+        async function notifyImgApi(path, body) {
+            const r = await fetch('/api/notify/images/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'include' } : { credentials: 'include' });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(j.error || ('Request failed (' + r.status + ')'));
+            return j;
+        }
+        function notifyImgShow(html, tone) {
+            const el = document.getElementById('notifyImgResult');
+            el.innerHTML = '<div class="message ' + (tone || 'info') + ' show" style="display:block;">' + html + '</div>';
+        }
+        async function notifyImagesCheck() {
+            const snapshot = document.getElementById('backupSnapshotSelect').value;
+            const btn = document.getElementById('notifyImgCheckBtn'); btn.disabled = true;
+            try {
+                const live = await notifyImgApi('integrity');
+                let html = '<strong>Storage:</strong> ' + live.verified + ' of ' + live.records + ' images verified' +
+                    (live.missing ? ' · <span style="color:#dc3545;">' + live.missing + ' missing</span>' : '') + (live.altered ? ' · <span style="color:#dc3545;">' + live.altered + ' damaged</span>' : '');
+                let tone = live.missing || live.altered ? 'error' : 'success';
+                if (snapshot) {
+                    const b = await notifyImgApi('backup/check', { snapshot });
+                    html += '<br><strong>Recovery point ' + escapeHtml(snapshot) + ':</strong> contains ' + b.covered + ' of ' + b.records + ' images' +
+                        (b.absent ? ' · <span style="color:#dc3545;">' + b.absent + ' not in this recovery point</span>' : '') + (b.size_differs ? ' · <span style="color:#dc3545;">' + b.size_differs + ' differ in size</span>' : '');
+                    if (b.absent || b.size_differs) tone = 'error';
+                } else html += '<br>Select a recovery point above to check the backup as well.';
+                notifyImgShow(html, tone);
+            } catch (e) { notifyImgShow('Check failed: ' + escapeHtml(e.message), 'error'); }
+            finally { btn.disabled = false; }
+        }
+        async function notifyImagesRestore() {
+            const snapshot = document.getElementById('backupSnapshotSelect').value;
+            if (!snapshot) { alert('Please select a recovery point first.'); return; }
+            const btn = document.getElementById('notifyImgRestoreBtn'); btn.disabled = true;
+            try {
+                const d = await notifyImgApi('backup/restore', { snapshot, dry_run: true });
+                const problems = d.not_in_backup + d.backup_altered + d.failed;
+                if (!d.would_restore) {
+                    notifyImgShow('Nothing to restore: ' + d.intact + ' of ' + d.records + ' images are intact' + (problems ? ' · <span style="color:#dc3545;">' + problems + ' cannot be restored from this recovery point</span>' : '') + '.', problems ? 'error' : 'success');
+                    return;
+                }
+                if (!window.confirm('Restore ' + d.would_restore + ' Notify image(s) from "' + snapshot + '"? Each copy is checked against its SHA-256 fingerprint first.')) { notifyImgShow('Restoration cancelled.', 'info'); return; }
+                const r = await notifyImgApi('backup/restore', { snapshot, confirm: true });
+                const bad = r.not_in_backup + r.backup_altered + r.failed;
+                notifyImgShow('<strong>Restored ' + r.restored + ' image(s)</strong>, verified after writing. Intact before: ' + r.intact + ' of ' + r.records + '.' +
+                    (bad ? '<br><span style="color:#dc3545;">Not restored: ' + r.not_in_backup + ' not in this recovery point, ' + r.backup_altered + ' with a damaged backup copy, ' + r.failed + ' failed.</span>' : ''), bad ? 'error' : 'success');
+            } catch (e) { notifyImgShow('Restoration failed: ' + escapeHtml(e.message), 'error'); }
+            finally { btn.disabled = false; }
         }
 
         // --- Download (R2 on-demand ZIP) ---

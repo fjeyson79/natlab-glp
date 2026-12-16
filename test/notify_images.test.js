@@ -198,3 +198,36 @@ test('isolation: the generic modules carry no laboratory, provider, bucket or TO
         assert.ok(!/NAT-Lab|hernandezlab|glp@|RESEND_API|R2_BUCKET|R2_ENDPOINT|cloudflare|toucan-mrsa\.com|nucworkai|portal@toucan/i.test(t), f);
     }
 });
+
+// ---------------------------------------------------------------- 2.2b backup and restore (fake pool and storage)
+test('backup restore: only missing or altered objects, only from SHA-256-verified backup copies; dry run writes nothing', async () => {
+    const { createImageStore, sha256 } = require('../server/notify2/imageStore');
+    const mk = (n) => { const b = png(10 + n, 10); const h = sha256(b); return { b, rec: { id: `00000000-0000-4000-8000-00000000000${n}`, sha256: h, object_key: `notify-images/${h}.png`, content_type: 'image/png', bytes: b.length, width: 10 + n, height: 10 } }; };
+    const I = [1, 2, 3, 4, 5].map(mk); // 1 intact, 2 missing, 3 altered, 4 missing + damaged backup, 5 missing + not in backup
+    const pool = { query: async (sql) => { assert.ok(/FROM notify_images ORDER BY created_at, id/.test(sql), sql); return { rows: I.map(x => x.rec) }; } };
+    const live = new Map([[I[0].rec.object_key, I[0].b], [I[2].rec.object_key, Buffer.concat([I[2].b, Buffer.from('x')])]]);
+    const writes = [];
+    const storage = { get: async (k) => live.get(k) || null,
+        putIfAbsent: async (k, b) => { writes.push('put ' + k.slice(14, 20)); if (!live.has(k)) live.set(k, b); },
+        replaceVerified: async (k, b) => { writes.push('replace ' + k.slice(14, 20)); live.set(k, b); } };
+    const backup = new Map(I.slice(0, 3).map(x => [x.rec.object_key, x.b]));
+    backup.set(I[3].rec.object_key, Buffer.from(I[3].b).fill(7, 40, 41));
+    const store = createImageStore({ pool, storage });
+    const before = await store.integrity();
+    assert.deepStrictEqual([before.records, before.verified, before.missing.length, before.altered.length], [5, 1, 3, 1]);
+    const cov = await store.backupCoverage([...backup].map(([key, b]) => ({ key, size: b.length })).concat([{ key: 'notify-images/' + 'f'.repeat(64) + '.png', size: 9 }]));
+    assert.deepStrictEqual([cov.covered, cov.absent.length, cov.size_differs.length, cov.without_record], [4, 1, 0, 1]);
+    const dry = await store.restoreFrom({ get: async (k) => backup.get(k) || null }, { dryRun: true });
+    assert.deepStrictEqual([dry.intact, dry.would_restore.length, dry.not_in_backup.length, dry.backup_altered.length, writes.length], [1, 2, 1, 1, 0]);
+    const r = await store.restoreFrom({ get: async (k) => backup.get(k) || null });
+    assert.deepStrictEqual(r.restored.map(x => x.was), ['missing', 'altered']);
+    assert.deepStrictEqual([r.not_in_backup[0].id, r.backup_altered[0].id, r.failed.length], [I[4].rec.id, I[3].rec.id, 0]);
+    assert.deepStrictEqual(writes, ['put ' + I[1].rec.sha256.slice(0, 6), 'replace ' + I[2].rec.sha256.slice(0, 6)]);
+    const after = await store.integrity();
+    assert.deepStrictEqual([after.verified, after.missing.map(x => x.id).sort()], [3, [I[3].rec.id, I[4].rec.id].sort()]);
+    // a storage without replaceVerified never overwrites an object
+    const live2 = new Map([[I[2].rec.object_key, Buffer.from('bad')]]);
+    const s2 = createImageStore({ pool: { query: async () => ({ rows: [I[2].rec] }) }, storage: { get: async (k) => live2.get(k) || null, putIfAbsent: async () => { throw new Error('no'); } } });
+    const r2 = await s2.restoreFrom({ get: async () => I[2].b });
+    assert.deepStrictEqual([r2.restored.length, r2.failed.length, live2.get(I[2].rec.object_key).toString()], [0, 1, 'bad']);
+});

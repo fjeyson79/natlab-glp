@@ -311,7 +311,7 @@ ${banner}<div style="padding:20px 24px;background:#f8f9fa;line-height:1.55;font-
 }
 
 // -------------------------------------------------------------- module
-function createNotifyCenter({ pool, requirePI, spacingMs, imageStorage }) {
+function createNotifyCenter({ pool, requirePI, spacingMs, imageStorage, imageBackup }) {
     const SPACING = Number.isFinite(spacingMs) ? spacingMs : 600;
     // GLP-NOTIFY 2.2: inline images (private storage adapter supplied by the server; absent = images unavailable)
     const images = createImageStore({ pool, storage: imageStorage || null });
@@ -1047,6 +1047,41 @@ function createNotifyCenter({ pool, requirePI, spacingMs, imageStorage }) {
         res.json({ ok: true, id: r.image.id, width: r.image.width, height: r.image.height, bytes: r.image.bytes, content_type: r.image.content_type, deduplicated: r.deduplicated });
     }));
     router.get('/images/usage', wrapRoute(async (req, res) => { res.json(await images.usage()); }));
+    // ---- 2.2b backup and restore of the image store (PI only; the backup itself is read-only here)
+    const backupReady = () => !!(imageBackup && imageBackup.enabled());
+    const cap = (l) => l.slice(0, 50);
+    router.get('/images/integrity', wrapRoute(async (req, res) => {
+        if (rateLimited('imgcheck:' + actor(req), 10, 10 * 60000)) return fail(res, 429, 'rate_limited', 'Too many checks. Try again in a few minutes.');
+        const r = await images.integrity();
+        if (!r.ok) return fail(res, 503, r.error, 'The image store is not configured.');
+        log('images.integrity', r.missing.length || r.altered.length ? 'problems' : 'ok', `records=${r.records} verified=${r.verified} missing=${r.missing.length} altered=${r.altered.length}`);
+        res.json({ records: r.records, verified: r.verified, missing: r.missing.length, altered: r.altered.length, missing_list: cap(r.missing), altered_list: cap(r.altered) });
+    }));
+    router.post('/images/backup/check', wrapRoute(async (req, res) => {
+        if (!backupReady()) return fail(res, 503, 'backup_unavailable', 'Backup storage is not configured.');
+        const snapshot = (req.body || {}).snapshot;
+        if (!imageBackup.validSnapshot(snapshot)) return fail(res, 400, 'invalid_snapshot', 'Invalid snapshot.');
+        if (rateLimited('imgcheck:' + actor(req), 10, 10 * 60000)) return fail(res, 429, 'rate_limited', 'Too many checks. Try again in a few minutes.');
+        const c = await images.backupCoverage(await imageBackup.list(snapshot));
+        log('images.backup_check', c.covered === c.records ? 'complete' : 'incomplete', `snapshot=${snapshot} records=${c.records} covered=${c.covered}`);
+        res.json({ snapshot, records: c.records, covered: c.covered, absent: c.absent.length, size_differs: c.size_differs.length, backup_objects: c.backup_objects, without_record: c.without_record,
+            absent_list: cap(c.absent), size_differs_list: cap(c.size_differs) });
+    }));
+    router.post('/images/backup/restore', wrapRoute(async (req, res) => {
+        if (!backupReady()) return fail(res, 503, 'backup_unavailable', 'Backup storage is not configured.');
+        const b = req.body || {};
+        if (!imageBackup.validSnapshot(b.snapshot)) return fail(res, 400, 'invalid_snapshot', 'Invalid snapshot.');
+        const dryRun = b.dry_run === true;
+        if (!dryRun && b.confirm !== true) return fail(res, 400, 'confirmation_required', 'Confirmation required.');
+        if (rateLimited('imgrestore:' + actor(req), 5, 60 * 60000)) return fail(res, 429, 'rate_limited', 'Too many restorations in the last hour.');
+        const r = await images.restoreFrom({ get: (key) => imageBackup.get(b.snapshot, key) }, { dryRun });
+        if (!r.ok) return fail(res, 503, r.error, 'The image store is not configured.');
+        log('images.restore', dryRun ? 'dry_run' : (r.failed.length || r.not_in_backup.length || r.backup_altered.length ? 'incomplete' : 'complete'),
+            `by=${actor(req)} snapshot=${b.snapshot} records=${r.records} intact=${r.intact} restored=${r.restored.length} would=${r.would_restore.length} not_in_backup=${r.not_in_backup.length} backup_altered=${r.backup_altered.length} failed=${r.failed.length}`);
+        res.json({ snapshot: b.snapshot, dry_run: dryRun, records: r.records, intact: r.intact, restored: r.restored.length, would_restore: r.would_restore.length,
+            not_in_backup: r.not_in_backup.length, backup_altered: r.backup_altered.length, failed: r.failed.length,
+            restored_list: cap(r.restored), would_restore_list: cap(r.would_restore), not_in_backup_list: cap(r.not_in_backup), backup_altered_list: cap(r.backup_altered), failed_list: cap(r.failed) });
+    }));
     // One stored image for the PI's editor, Preview and History (recipients receive it inside the
     // e-mail). Served only from its record's key and only if the bytes still match the SHA-256.
     router.get('/images/:id', wrapRoute(async (req, res) => {

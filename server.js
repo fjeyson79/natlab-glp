@@ -22787,11 +22787,42 @@ const notifyImageStorage = r2Enabled() ? {
             throw e;
         }
     },
+    // GLP-NOTIFY 2.2b: restore only. Called solely for an object that failed its SHA-256
+    // check, with backup bytes that match the recorded SHA-256 (verified by the caller).
+    replaceVerified: async (key, bytes, contentType) => {
+        if (!/^notify-images\/[0-9a-f]{64}\.(png|jpg)$/.test(key)) throw new Error('notify image key outside its namespace');
+        await getR2Client().send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET, Key: key, Body: bytes, ContentType: contentType }));
+    },
 } : null;
+// GLP-NOTIFY 2.2b: the Notify images inside a backup snapshot (<snapshot>/notify-images/…),
+// read with the existing read-only backup credentials; the portal never writes to the backup.
+const notifyImageBackup = {
+    enabled: () => backupS3Enabled() && r2Enabled(),
+    validSnapshot: (s) => typeof s === 'string' && /^(daily\/(latest|[\d-]+)|weekly\/(latest|[\d\-W]+)|latest)$/.test(s),
+    list: async (snapshot) => {
+        const out = [], pfx = snapshot + '/notify-images/';
+        await forEachBackupObject(getBackupS3Client(), process.env.AWS_S3_BACKUP_BUCKET, pfx, (o) => {
+            const key = o.Key.slice(snapshot.length + 1);
+            if (/^notify-images\/[0-9a-f]{64}\.(png|jpg)$/.test(key)) out.push({ key, size: o.Size || 0 });
+        });
+        return out;
+    },
+    get: async (snapshot, key) => {
+        if (!/^notify-images\/[0-9a-f]{64}\.(png|jpg)$/.test(key)) return null;
+        try {
+            const r = await getBackupS3Client().send(new GetObjectCommand({ Bucket: process.env.AWS_S3_BACKUP_BUCKET, Key: snapshot + '/' + key }));
+            return await streamToBuffer(r.Body);
+        } catch (e) {
+            if (e && (e.name === 'NoSuchKey' || e.name === 'NotFound' || e.$metadata?.httpStatusCode === 404)) return null;
+            throw e;
+        }
+    },
+};
 const notifyCenter = require('./server/notifyCenter').createNotifyCenter({
     pool, requirePI,
     spacingMs: Math.min(5000, Math.max(0, parseInt(process.env.NOTIFY_SPACING_MS || '600', 10) || 600)),
     imageStorage: notifyImageStorage,
+    imageBackup: notifyImageBackup,
 });
 app.use('/api/notify', notifyCenter.router);
 notify.setAutomation({ isCategoryEnabled: notifyCenter.isCategoryEnabled, deliver: notifyCenter.enqueueAutomatic, onEvent: notifyCenter.emit });

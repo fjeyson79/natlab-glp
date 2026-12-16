@@ -2,7 +2,8 @@
 // ============================================================================
 // GLP Notify 2.2 — storing, reading and attaching Notify images. Generic: the
 // caller supplies the database pool and a storage adapter
-//   { putIfAbsent(key, bytes, contentType) -> Promise<void>, get(key) -> Promise<Buffer|null> }
+//   { putIfAbsent(key, bytes, contentType) -> Promise<void>, get(key) -> Promise<Buffer|null>,
+//     replaceVerified?(key, bytes, contentType) -> Promise<void> }   (restore of an altered object only)
 // (no bucket, endpoint, laboratory or credential in this file).
 // ----------------------------------------------------------------------------
 // Ported from the validated TOUCAN-MRSA implementation (lib/notify/image-store.ts
@@ -148,12 +149,70 @@ function createImageStore({ pool, storage, capBytes }) {
         return out;
     }
 
+    // ---------------------------------------------------------------- backup and restore (2.2b)
+    // The records are the source of truth: each names the exact bytes (SHA-256, length) of
+    // its object. Because images are immutable and never deleted, a later backup snapshot
+    // contains every image an earlier database backup refers to.
+    const allRecords = async () => (await pool.query(`SELECT ${COLS} FROM notify_images ORDER BY created_at, id`)).rows;
+    async function state(rec) {
+        const b = await storage.get(rec.object_key); // a storage error propagates: nothing can be concluded
+        if (!b) return 'missing';
+        return b.length === rec.bytes && sha256(b) === rec.sha256 ? 'ok' : 'altered';
+    }
+    const brief = (r) => ({ id: r.id, object_key: r.object_key });
+
+    /** Every stored image checked against its record. */
+    async function integrity() {
+        if (!available()) return { ok: false, error: 'storage-unavailable' };
+        const rows = await allRecords();
+        const missing = [], altered = [];
+        for (const r of rows) { const s = await state(r); if (s === 'missing') missing.push(brief(r)); else if (s === 'altered') altered.push(brief(r)); }
+        return { ok: true, records: rows.length, verified: rows.length - missing.length - altered.length, missing, altered };
+    }
+
+    /** Which records a backup listing [{ key, size }] covers (same key, same length). */
+    async function backupCoverage(listing) {
+        const rows = await allRecords();
+        const inBackup = new Map(listing.map(o => [o.key, o.size]));
+        const absent = rows.filter(r => !inBackup.has(r.object_key)).map(brief);
+        const sizeDiffers = rows.filter(r => inBackup.has(r.object_key) && inBackup.get(r.object_key) !== r.bytes).map(brief);
+        const known = new Set(rows.map(r => r.object_key));
+        return { records: rows.length, covered: rows.length - absent.length - sizeDiffers.length, absent, size_differs: sizeDiffers,
+            backup_objects: listing.length, without_record: listing.filter(o => !known.has(o.key)).length };
+    }
+
+    /** Restore the images whose stored object is missing or altered from a backup source
+     *  { get(key) -> Buffer|null }. A backup copy is used only if it hashes to the recorded
+     *  SHA-256; a present object is replaced only when it fails that check itself. */
+    async function restoreFrom(source, { dryRun = false } = {}) {
+        if (!available()) return { ok: false, error: 'storage-unavailable' };
+        const rows = await allRecords();
+        const out = { ok: true, dry_run: !!dryRun, records: rows.length, intact: 0, restored: [], would_restore: [], not_in_backup: [], backup_altered: [], failed: [] };
+        for (const r of rows) {
+            const s = await state(r);
+            if (s === 'ok') { out.intact++; continue; }
+            let b = null;
+            try { b = await source.get(r.object_key); } catch (_) { out.failed.push({ ...brief(r), why: 'backup read failed' }); continue; }
+            if (!b) { out.not_in_backup.push(brief(r)); continue; }
+            if (b.length !== r.bytes || sha256(b) !== r.sha256) { out.backup_altered.push(brief(r)); continue; }
+            if (dryRun) { out.would_restore.push({ ...brief(r), was: s }); continue; }
+            try {
+                if (s === 'missing') await storage.putIfAbsent(r.object_key, b, r.content_type);
+                else if (typeof storage.replaceVerified === 'function') await storage.replaceVerified(r.object_key, b, r.content_type);
+                else { out.failed.push({ ...brief(r), why: 'altered object cannot be replaced by this storage' }); continue; }
+            } catch (_) { out.failed.push({ ...brief(r), why: 'storage write failed' }); continue; }
+            if ((await state(r)) === 'ok') out.restored.push({ ...brief(r), was: s });
+            else out.failed.push({ ...brief(r), why: 'not verified after writing' });
+        }
+        return out;
+    }
+
     async function usage() {
         const r = (await pool.query(`SELECT count(*)::int AS images, COALESCE(sum(bytes), 0)::bigint AS bytes FROM notify_images`)).rows[0];
         return { images: r.images, bytes: Number(r.bytes), cap_bytes: CAP, available: available() };
     }
 
-    return { ensureSchema, store, records, read, problems, verify, attachmentsFor, usage, available };
+    return { ensureSchema, store, records, read, problems, verify, attachmentsFor, usage, available, integrity, backupCoverage, restoreFrom };
 }
 
 module.exports = { createImageStore, sha256, SCHEMA };
