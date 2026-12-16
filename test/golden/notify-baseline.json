@@ -1,0 +1,1768 @@
+{
+ "center": {
+  "textToHtml": {
+   "simple": "<p style=\"margin:0 0 12px;\">Dear {{first_name}},</p><p style=\"margin:0 0 12px;\">The lab meeting moves to Thursday.</p><p style=\"margin:0 0 12px;\">Best regards,<br>Frank</p>",
+   "links": "<p style=\"margin:0 0 12px;\">See <a href=\"https://glp.hernandezlab.com/di/access.html\" style=\"color:#1a365d;\">https://glp.hernandezlab.com/di/access.html</a>. Also (<a href=\"https://example.org/a?b=1&amp;c=2\" style=\"color:#1a365d;\">https://example.org/a?b=1&amp;c=2</a>), http://plain.example and javascript:alert(1).<br><a href=\"https://x.example/end\" style=\"color:#1a365d;\">https://x.example/end</a>,</p>",
+   "escaping": "<p style=\"margin:0 0 12px;\">&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;quotes&quot; &#39;single&#39; &#96;tick&#96; &lt;b&gt;bold&lt;/b&gt;</p>",
+   "unicode": "<p style=\"margin:0 0 12px;\">Greek αβγδ ΔΩ µ, symbols ± × ÷ ≤ ≥ ≈ ∞ ° Å, accents é ñ ü ç, emoji 🧪🔬✅, sub/sup H₂O 10⁻⁶</p>",
+   "paragraphs": "<p style=\"margin:0 0 12px;\">Line one<br>Line two</p><p style=\"margin:0 0 12px;\">After many blank lines\r<br>CRLF line</p><p style=\"margin:0 0 12px;\">  indented  <br></p>",
+   "variables": "<p style=\"margin:0 0 12px;\">{{full_name}} · {{affiliation}} · {{portal_link}} · {{today}} · {{first_name}}</p>",
+   "meeting": "<p style=\"margin:0 0 12px;\">The {{meeting_group}} meets on Monday. Zoom: {{zoom_link}}</p>",
+   "empty_values": "<p style=\"margin:0 0 12px;\">Hello {{first_name}} from {{affiliation}}.</p>"
+  },
+  "renderFor": {
+   "simple/regular": {
+    "subject": "Subject Ana — simple",
+    "text": "Dear Ana,\n\nThe lab meeting moves to Thursday.\n\nBest regards,\nFrank\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Dear Ana,</p><p style=\"margin:0 0 12px;\">The lab meeting moves to Thursday.</p><p style=\"margin:0 0 12px;\">Best regards,<br>Frank</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "simple/hostile": {
+    "subject": "Subject <img — simple",
+    "text": "Dear <img,\n\nThe lab meeting moves to Thursday.\n\nBest regards,\nFrank\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Dear &lt;img,</p><p style=\"margin:0 0 12px;\">The lab meeting moves to Thursday.</p><p style=\"margin:0 0 12px;\">Best regards,<br>Frank</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "simple/blank": {
+    "subject": "Subject  — simple",
+    "text": "Dear ,\n\nThe lab meeting moves to Thursday.\n\nBest regards,\nFrank\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Dear ,</p><p style=\"margin:0 0 12px;\">The lab meeting moves to Thursday.</p><p style=\"margin:0 0 12px;\">Best regards,<br>Frank</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "links/regular": {
+    "subject": "Subject Ana — links",
+    "text": "See https://glp.hernandezlab.com/di/access.html. Also (https://example.org/a?b=1&c=2), http://plain.example and javascript:alert(1).\nhttps://x.example/end,\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">See <a href=\"https://glp.hernandezlab.com/di/access.html\" style=\"color:#1a365d;\">https://glp.hernandezlab.com/di/access.html</a>. Also (<a href=\"https://example.org/a?b=1&amp;c=2\" style=\"color:#1a365d;\">https://example.org/a?b=1&amp;c=2</a>), http://plain.example and javascript:alert(1).<br><a href=\"https://x.example/end\" style=\"color:#1a365d;\">https://x.example/end</a>,</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "links/hostile": {
+    "subject": "Subject <img — links",
+    "text": "See https://glp.hernandezlab.com/di/access.html. Also (https://example.org/a?b=1&c=2), http://plain.example and javascript:alert(1).\nhttps://x.example/end,\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">See <a href=\"https://glp.hernandezlab.com/di/access.html\" style=\"color:#1a365d;\">https://glp.hernandezlab.com/di/access.html</a>. Also (<a href=\"https://example.org/a?b=1&amp;c=2\" style=\"color:#1a365d;\">https://example.org/a?b=1&amp;c=2</a>), http://plain.example and javascript:alert(1).<br><a href=\"https://x.example/end\" style=\"color:#1a365d;\">https://x.example/end</a>,</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "links/blank": {
+    "subject": "Subject  — links",
+    "text": "See https://glp.hernandezlab.com/di/access.html. Also (https://example.org/a?b=1&c=2), http://plain.example and javascript:alert(1).\nhttps://x.example/end,\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">See <a href=\"https://glp.hernandezlab.com/di/access.html\" style=\"color:#1a365d;\">https://glp.hernandezlab.com/di/access.html</a>. Also (<a href=\"https://example.org/a?b=1&amp;c=2\" style=\"color:#1a365d;\">https://example.org/a?b=1&amp;c=2</a>), http://plain.example and javascript:alert(1).<br><a href=\"https://x.example/end\" style=\"color:#1a365d;\">https://x.example/end</a>,</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "escaping/regular": {
+    "subject": "Subject Ana — escaping",
+    "text": "<script>alert(1)</script> & \"quotes\" 'single' `tick` <b>bold</b>\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;quotes&quot; &#39;single&#39; &#96;tick&#96; &lt;b&gt;bold&lt;/b&gt;</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "escaping/hostile": {
+    "subject": "Subject <img — escaping",
+    "text": "<script>alert(1)</script> & \"quotes\" 'single' `tick` <b>bold</b>\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;quotes&quot; &#39;single&#39; &#96;tick&#96; &lt;b&gt;bold&lt;/b&gt;</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "escaping/blank": {
+    "subject": "Subject  — escaping",
+    "text": "<script>alert(1)</script> & \"quotes\" 'single' `tick` <b>bold</b>\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;quotes&quot; &#39;single&#39; &#96;tick&#96; &lt;b&gt;bold&lt;/b&gt;</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "unicode/regular": {
+    "subject": "Subject Ana — unicode",
+    "text": "Greek αβγδ ΔΩ µ, symbols ± × ÷ ≤ ≥ ≈ ∞ ° Å, accents é ñ ü ç, emoji 🧪🔬✅, sub/sup H₂O 10⁻⁶\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Greek αβγδ ΔΩ µ, symbols ± × ÷ ≤ ≥ ≈ ∞ ° Å, accents é ñ ü ç, emoji 🧪🔬✅, sub/sup H₂O 10⁻⁶</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "unicode/hostile": {
+    "subject": "Subject <img — unicode",
+    "text": "Greek αβγδ ΔΩ µ, symbols ± × ÷ ≤ ≥ ≈ ∞ ° Å, accents é ñ ü ç, emoji 🧪🔬✅, sub/sup H₂O 10⁻⁶\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Greek αβγδ ΔΩ µ, symbols ± × ÷ ≤ ≥ ≈ ∞ ° Å, accents é ñ ü ç, emoji 🧪🔬✅, sub/sup H₂O 10⁻⁶</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "unicode/blank": {
+    "subject": "Subject  — unicode",
+    "text": "Greek αβγδ ΔΩ µ, symbols ± × ÷ ≤ ≥ ≈ ∞ ° Å, accents é ñ ü ç, emoji 🧪🔬✅, sub/sup H₂O 10⁻⁶\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Greek αβγδ ΔΩ µ, symbols ± × ÷ ≤ ≥ ≈ ∞ ° Å, accents é ñ ü ç, emoji 🧪🔬✅, sub/sup H₂O 10⁻⁶</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "paragraphs/regular": {
+    "subject": "Subject Ana — paragraphs",
+    "text": "Line one\nLine two\n\n\n\nAfter many blank lines\r\nCRLF line\n\n  indented  \n\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Line one<br>Line two</p><p style=\"margin:0 0 12px;\">After many blank lines\r<br>CRLF line</p><p style=\"margin:0 0 12px;\">  indented  <br></p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "paragraphs/hostile": {
+    "subject": "Subject <img — paragraphs",
+    "text": "Line one\nLine two\n\n\n\nAfter many blank lines\r\nCRLF line\n\n  indented  \n\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Line one<br>Line two</p><p style=\"margin:0 0 12px;\">After many blank lines\r<br>CRLF line</p><p style=\"margin:0 0 12px;\">  indented  <br></p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "paragraphs/blank": {
+    "subject": "Subject  — paragraphs",
+    "text": "Line one\nLine two\n\n\n\nAfter many blank lines\r\nCRLF line\n\n  indented  \n\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Line one<br>Line two</p><p style=\"margin:0 0 12px;\">After many blank lines\r<br>CRLF line</p><p style=\"margin:0 0 12px;\">  indented  <br></p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "variables/regular": {
+    "subject": "Subject Ana — variables",
+    "text": "Ana María Pérez-López · UNAV · https://glp.example.test/di/access.html · 2026-12-16 · Ana\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Ana María Pérez-López · UNAV · <a href=\"https://glp.example.test/di/access.html\" style=\"color:#1a365d;\">https://glp.example.test/di/access.html</a> · 2026-12-16 · Ana</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "variables/hostile": {
+    "subject": "Subject <img — variables",
+    "text": "<img src=x onerror=alert(1)> Eve Bcc: x@evil.example · LiU · https://glp.example.test/di/access.html · 2026-12-16 · <img\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">&lt;img src=x onerror=alert(1)&gt; Eve Bcc: x@evil.example · LiU · <a href=\"https://glp.example.test/di/access.html\" style=\"color:#1a365d;\">https://glp.example.test/di/access.html</a> · 2026-12-16 · &lt;img</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "variables/blank": {
+    "subject": "Subject  — variables",
+    "text": " ·  · https://glp.example.test/di/access.html · 2026-12-16 · \n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\"> ·  · <a href=\"https://glp.example.test/di/access.html\" style=\"color:#1a365d;\">https://glp.example.test/di/access.html</a> · 2026-12-16 · </p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "meeting/regular": {
+    "subject": "Subject Ana — meeting",
+    "text": "The LiU Weekly Meeting meets on Monday. Zoom: https://liu-se.zoom.us/j/123456789\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">The LiU Weekly Meeting meets on Monday. Zoom: <a href=\"https://liu-se.zoom.us/j/123456789\" style=\"color:#1a365d;\">https://liu-se.zoom.us/j/123456789</a></p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "meeting/hostile": {
+    "subject": "Subject <img — meeting",
+    "text": "The LiU Weekly Meeting meets on Monday. Zoom: https://liu-se.zoom.us/j/123456789\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">The LiU Weekly Meeting meets on Monday. Zoom: <a href=\"https://liu-se.zoom.us/j/123456789\" style=\"color:#1a365d;\">https://liu-se.zoom.us/j/123456789</a></p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "meeting/blank": {
+    "subject": "Subject  — meeting",
+    "text": "The LiU Weekly Meeting meets on Monday. Zoom: https://liu-se.zoom.us/j/123456789\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">The LiU Weekly Meeting meets on Monday. Zoom: <a href=\"https://liu-se.zoom.us/j/123456789\" style=\"color:#1a365d;\">https://liu-se.zoom.us/j/123456789</a></p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "empty_values/regular": {
+    "subject": "Subject Ana — empty_values",
+    "text": "Hello Ana from UNAV.\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Hello Ana from UNAV.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "empty_values/hostile": {
+    "subject": "Subject <img — empty_values",
+    "text": "Hello <img from LiU.\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Hello &lt;img from LiU.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   },
+   "empty_values/blank": {
+    "subject": "Subject  — empty_values",
+    "text": "Hello  from .\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Hello  from .</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+   }
+  },
+  "system_templates": {
+   "sys:general": {
+    "template": {
+     "id": "sys:general",
+     "name": "General announcement",
+     "category": "general",
+     "subject": "NAT-Lab: announcement",
+     "body": "Dear {{first_name}},\n\n[Your announcement]\n\nBest regards,\nFrank"
+    },
+    "rendered": {
+     "subject": "NAT-Lab: announcement",
+     "text": "Dear Ana,\n\n[Your announcement]\n\nBest regards,\nFrank\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+     "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Dear Ana,</p><p style=\"margin:0 0 12px;\">[Your announcement]</p><p style=\"margin:0 0 12px;\">Best regards,<br>Frank</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+    }
+   },
+   "sys:lab_reminder": {
+    "template": {
+     "id": "sys:lab_reminder",
+     "name": "Laboratory reminder",
+     "category": "reminder",
+     "subject": "NAT-Lab reminder",
+     "body": "Dear {{first_name}},\n\nThis is a reminder that [what / by when].\n\nThank you,\nFrank"
+    },
+    "rendered": {
+     "subject": "NAT-Lab reminder",
+     "text": "Dear Ana,\n\nThis is a reminder that [what / by when].\n\nThank you,\nFrank\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+     "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Dear Ana,</p><p style=\"margin:0 0 12px;\">This is a reminder that [what / by when].</p><p style=\"margin:0 0 12px;\">Thank you,<br>Frank</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+    }
+   },
+   "sys:submission_reminder": {
+    "template": {
+     "id": "sys:submission_reminder",
+     "name": "Scientific submission reminder",
+     "category": "submission",
+     "subject": "NAT-Lab: please submit your documents",
+     "body": "Dear {{first_name}},\n\nPlease remember to submit your recent SOPs, DATA and presentations in the NAT-Lab GLP portal:\n{{portal_link}}\n\nThank you,\nFrank"
+    },
+    "rendered": {
+     "subject": "NAT-Lab: please submit your documents",
+     "text": "Dear Ana,\n\nPlease remember to submit your recent SOPs, DATA and presentations in the NAT-Lab GLP portal:\nhttps://glp.example.test/di/access.html\n\nThank you,\nFrank\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+     "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Dear Ana,</p><p style=\"margin:0 0 12px;\">Please remember to submit your recent SOPs, DATA and presentations in the NAT-Lab GLP portal:<br><a href=\"https://glp.example.test/di/access.html\" style=\"color:#1a365d;\">https://glp.example.test/di/access.html</a></p><p style=\"margin:0 0 12px;\">Thank you,<br>Frank</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+    }
+   },
+   "sys:review": {
+    "template": {
+     "id": "sys:review",
+     "name": "Document review and approval",
+     "category": "review",
+     "subject": "NAT-Lab: documents reviewed",
+     "body": "Dear {{first_name}},\n\nYour recent submissions have been reviewed. Please sign in to see the outcome:\n{{portal_link}}\n\nBest regards,\nFrank"
+    },
+    "rendered": {
+     "subject": "NAT-Lab: documents reviewed",
+     "text": "Dear Ana,\n\nYour recent submissions have been reviewed. Please sign in to see the outcome:\nhttps://glp.example.test/di/access.html\n\nBest regards,\nFrank\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+     "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Dear Ana,</p><p style=\"margin:0 0 12px;\">Your recent submissions have been reviewed. Please sign in to see the outcome:<br><a href=\"https://glp.example.test/di/access.html\" style=\"color:#1a365d;\">https://glp.example.test/di/access.html</a></p><p style=\"margin:0 0 12px;\">Best regards,<br>Frank</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+    }
+   },
+   "sys:revision": {
+    "template": {
+     "id": "sys:revision",
+     "name": "Revision request",
+     "category": "review",
+     "subject": "NAT-Lab: revision requested",
+     "body": "Dear {{first_name}},\n\nOne or more of your submissions need a revision. Please sign in to see the details:\n{{portal_link}}\n\nBest regards,\nFrank"
+    },
+    "rendered": {
+     "subject": "NAT-Lab: revision requested",
+     "text": "Dear Ana,\n\nOne or more of your submissions need a revision. Please sign in to see the details:\nhttps://glp.example.test/di/access.html\n\nBest regards,\nFrank\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+     "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Dear Ana,</p><p style=\"margin:0 0 12px;\">One or more of your submissions need a revision. Please sign in to see the details:<br><a href=\"https://glp.example.test/di/access.html\" style=\"color:#1a365d;\">https://glp.example.test/di/access.html</a></p><p style=\"margin:0 0 12px;\">Best regards,<br>Frank</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+    }
+   },
+   "sys:gm_announcement": {
+    "template": {
+     "id": "sys:gm_announcement",
+     "name": "Group Meetings announcement",
+     "category": "group_meetings",
+     "subject": "NAT-Lab {{meeting_group}} meeting",
+     "body": "Dear {{first_name}},\n\nThe next {{meeting_group}} group meeting is on [date] at [time].\nZoom: {{zoom_link}}\n\nAgenda and documents are in the portal:\n{{portal_link}}\n\nBest regards,\nFrank"
+    },
+    "rendered": {
+     "subject": "NAT-Lab LiU Weekly Meeting meeting",
+     "text": "Dear Ana,\n\nThe next LiU Weekly Meeting group meeting is on [date] at [time].\nZoom: https://liu-se.zoom.us/j/123456789\n\nAgenda and documents are in the portal:\nhttps://glp.example.test/di/access.html\n\nBest regards,\nFrank\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+     "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Dear Ana,</p><p style=\"margin:0 0 12px;\">The next LiU Weekly Meeting group meeting is on [date] at [time].<br>Zoom: <a href=\"https://liu-se.zoom.us/j/123456789\" style=\"color:#1a365d;\">https://liu-se.zoom.us/j/123456789</a></p><p style=\"margin:0 0 12px;\">Agenda and documents are in the portal:<br><a href=\"https://glp.example.test/di/access.html\" style=\"color:#1a365d;\">https://glp.example.test/di/access.html</a></p><p style=\"margin:0 0 12px;\">Best regards,<br>Frank</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+    }
+   },
+   "sys:supervisor_summary": {
+    "template": {
+     "id": "sys:supervisor_summary",
+     "name": "Supervisor activity summary",
+     "category": "supervisor",
+     "subject": "NAT-Lab: activity summary",
+     "body": "Dear {{first_name}},\n\n[Summary of recent activity of your assigned researchers — metadata only.]\n\nDetails (sign-in required):\n{{portal_link}}\n\nBest regards,\nFrank"
+    },
+    "rendered": {
+     "subject": "NAT-Lab: activity summary",
+     "text": "Dear Ana,\n\n[Summary of recent activity of your assigned researchers — metadata only.]\n\nDetails (sign-in required):\nhttps://glp.example.test/di/access.html\n\nBest regards,\nFrank\n\n--\nSent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.\n",
+     "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:14px 20px;border-radius:8px 8px 0 0;font-size:16px;font-weight:bold;\">NAT-Lab | GLP</div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.55;font-size:14px;\"><p style=\"margin:0 0 12px;\">Dear Ana,</p><p style=\"margin:0 0 12px;\">[Summary of recent activity of your assigned researchers — metadata only.]</p><p style=\"margin:0 0 12px;\">Details (sign-in required):<br><a href=\"https://glp.example.test/di/access.html\" style=\"color:#1a365d;\">https://glp.example.test/di/access.html</a></p><p style=\"margin:0 0 12px;\">Best regards,<br>Frank</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">Sent by the NAT-Lab PI through the NAT-Lab GLP portal. Replies go to pi-reply@example.test.</div>\n</body></html>"
+    }
+   }
+  },
+  "variablesIn": {
+   "simple": {
+    "used": [
+     "first_name"
+    ],
+    "unknown": [],
+    "malformed": false
+   },
+   "links": {
+    "used": [],
+    "unknown": [],
+    "malformed": false
+   },
+   "escaping": {
+    "used": [],
+    "unknown": [],
+    "malformed": false
+   },
+   "unicode": {
+    "used": [],
+    "unknown": [],
+    "malformed": false
+   },
+   "paragraphs": {
+    "used": [],
+    "unknown": [],
+    "malformed": false
+   },
+   "variables": {
+    "used": [
+     "full_name",
+     "affiliation",
+     "portal_link",
+     "today",
+     "first_name"
+    ],
+    "unknown": [],
+    "malformed": false
+   },
+   "meeting": {
+    "used": [
+     "meeting_group",
+     "zoom_link"
+    ],
+    "unknown": [],
+    "malformed": false
+   },
+   "empty_values": {
+    "used": [
+     "first_name",
+     "affiliation"
+    ],
+    "unknown": [],
+    "malformed": false
+   }
+  },
+  "constants": {
+   "CATEGORIES": [
+    {
+     "key": "submission_sop",
+     "group": "Scientific submissions",
+     "label": "New SOP submission → PI",
+     "implemented": true
+    },
+    {
+     "key": "submission_data",
+     "group": "Scientific submissions",
+     "label": "New DATA submission → PI",
+     "implemented": true
+    },
+    {
+     "key": "submission_presentation",
+     "group": "Scientific submissions",
+     "label": "New PRESENTATION submission → PI",
+     "implemented": true
+    },
+    {
+     "key": "submission_report",
+     "group": "Scientific submissions",
+     "label": "Other new submissions (reports) → PI",
+     "implemented": true
+    },
+    {
+     "key": "submission_resubmission",
+     "group": "Scientific submissions",
+     "label": "Revised submission (after a revision request) → PI",
+     "implemented": true
+    },
+    {
+     "key": "decision_approved",
+     "group": "Scientific decisions",
+     "label": "Approval → researcher",
+     "implemented": true
+    },
+    {
+     "key": "decision_revision",
+     "group": "Scientific decisions",
+     "label": "Revision request → researcher",
+     "implemented": true
+    },
+    {
+     "key": "decision_discarded",
+     "group": "Scientific decisions",
+     "label": "Discard → researcher",
+     "implemented": true
+    },
+    {
+     "key": "training_initiated",
+     "group": "Training and certification",
+     "label": "Training entry recorded → certifying supervisor (or PI)",
+     "implemented": true
+    },
+    {
+     "key": "training_submitted",
+     "group": "Training and certification",
+     "label": "Training pack submitted for validation → PI",
+     "implemented": true
+    },
+    {
+     "key": "training_supervisor_accepted",
+     "group": "Training and certification",
+     "label": "Supervisor certifies a training entry → researcher",
+     "implemented": true
+    },
+    {
+     "key": "training_pi_accepted",
+     "group": "Training and certification",
+     "label": "PI accepts a training entry → researcher",
+     "implemented": true
+    },
+    {
+     "key": "training_revision",
+     "group": "Training and certification",
+     "label": "Additional training / revision requested → researcher",
+     "implemented": true
+    },
+    {
+     "key": "training_rejected",
+     "group": "Training and certification",
+     "label": "Training entry not accepted → researcher",
+     "implemented": true
+    },
+    {
+     "key": "training_certified",
+     "group": "Training and certification",
+     "label": "Certification issued → researcher",
+     "implemented": true
+    },
+    {
+     "key": "research_summary",
+     "group": "Planned",
+     "label": "Research activity summaries",
+     "implemented": false
+    },
+    {
+     "key": "supervisor_summary",
+     "group": "Planned",
+     "label": "Supervisor activity summaries (daily / weekly)",
+     "implemented": false
+    },
+    {
+     "key": "gm_invitation",
+     "group": "Planned",
+     "label": "Group Meetings invitations",
+     "implemented": false
+    },
+    {
+     "key": "gm_reminder",
+     "group": "Planned",
+     "label": "Group Meetings reminders",
+     "implemented": false
+    },
+    {
+     "key": "theralia_investor_booking",
+     "group": "Planned",
+     "label": "Theralia investor bookings (company module — out of scope)",
+     "implemented": false,
+     "locked": true
+    }
+   ],
+   "OPTIONS": [
+    {
+     "key": "cc_submissions",
+     "label": "Copy assigned supervisors on submission notices"
+    },
+    {
+     "key": "cc_decisions",
+     "label": "Copy assigned supervisors on decision notices"
+    },
+    {
+     "key": "cc_training",
+     "label": "Copy assigned supervisors on training notices"
+    },
+    {
+     "key": "include_researcher_messages",
+     "label": "Include researcher-facing messages (revision / training comments the researcher already sees in the portal) in the researcher's own e-mail"
+    }
+   ],
+   "VARIABLES": {
+    "first_name": "Recipient first name",
+    "full_name": "Recipient full name",
+    "affiliation": "Recipient institution",
+    "portal_link": "https://glp.hernandezlab.com (sign-in page)",
+    "today": "Today's date",
+    "meeting_group": "Meeting group name (audience = exactly one meeting group)",
+    "zoom_link": "Recurring Zoom link of that meeting group (members only)"
+   },
+   "MAX_RECIPIENTS": 60
+  },
+  "meeting_messages": [
+   {
+    "to": "a@example.test",
+    "subject": "NAT-Lab Group Meeting - Monday, 21 December 2026, 09:30",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#6d28d9;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">NAT-Lab Group Meeting</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Dear Ana María,</p><p>You are scheduled to present at the next NAT-Lab group meeting.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">Monday, 21 December 2026</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Time</td><td style=\"padding:6px 10px;\">09:30</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Location</td><td style=\"padding:6px 10px;\">Room &lt;Galaxy&gt; &amp; Zoom</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Your slot</td><td style=\"padding:6px 10px;\">DATA Deep (30 min)</td></tr></table><p><strong>Agenda</strong></p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">1. Ana María</td><td style=\"padding:6px 10px;\">DATA Deep (30 min)</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">2. Zoë &lt;B&gt;</td><td style=\"padding:6px 10px;\">DATA Flash (2 min)</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">3. Ole</td><td style=\"padding:6px 10px;\">OTHER</td></tr></table></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+    "text": "Dear Ana María,\n\nYou are scheduled to present at the next NAT-Lab group meeting.\nDate: Monday, 21 December 2026\nTime: 09:30\nLocation: Room <Galaxy> & Zoom\nYour slot: DATA Deep (30 min)\n\nAgenda:\n1. Ana María - DATA Deep (30 min)\n2. Zoë <B> - DATA Flash (2 min)\n3. Ole - OTHER\n"
+   },
+   {
+    "to": "b@example.test",
+    "subject": "NAT-Lab Group Meeting - Monday, 21 December 2026, 09:30",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#6d28d9;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">NAT-Lab Group Meeting</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Dear Zoë &lt;B&gt;,</p><p>You are scheduled to present at the next NAT-Lab group meeting.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">Monday, 21 December 2026</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Time</td><td style=\"padding:6px 10px;\">09:30</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Location</td><td style=\"padding:6px 10px;\">Room &lt;Galaxy&gt; &amp; Zoom</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Your slot</td><td style=\"padding:6px 10px;\">DATA Flash (2 min)</td></tr></table><p><strong>Agenda</strong></p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">1. Ana María</td><td style=\"padding:6px 10px;\">DATA Deep (30 min)</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">2. Zoë &lt;B&gt;</td><td style=\"padding:6px 10px;\">DATA Flash (2 min)</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">3. Ole</td><td style=\"padding:6px 10px;\">OTHER</td></tr></table></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+    "text": "Dear Zoë <B>,\n\nYou are scheduled to present at the next NAT-Lab group meeting.\nDate: Monday, 21 December 2026\nTime: 09:30\nLocation: Room <Galaxy> & Zoom\nYour slot: DATA Flash (2 min)\n\nAgenda:\n1. Ana María - DATA Deep (30 min)\n2. Zoë <B> - DATA Flash (2 min)\n3. Ole - OTHER\n"
+   },
+   {
+    "to": "c@example.test",
+    "subject": "NAT-Lab Group Meeting - Monday, 21 December 2026, 09:30",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#6d28d9;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">NAT-Lab Group Meeting</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Dear Ole,</p><p>You are scheduled to present at the next NAT-Lab group meeting.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">Monday, 21 December 2026</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Time</td><td style=\"padding:6px 10px;\">09:30</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Location</td><td style=\"padding:6px 10px;\">Room &lt;Galaxy&gt; &amp; Zoom</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Your slot</td><td style=\"padding:6px 10px;\">OTHER</td></tr></table><p><strong>Agenda</strong></p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">1. Ana María</td><td style=\"padding:6px 10px;\">DATA Deep (30 min)</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">2. Zoë &lt;B&gt;</td><td style=\"padding:6px 10px;\">DATA Flash (2 min)</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">3. Ole</td><td style=\"padding:6px 10px;\">OTHER</td></tr></table></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+    "text": "Dear Ole,\n\nYou are scheduled to present at the next NAT-Lab group meeting.\nDate: Monday, 21 December 2026\nTime: 09:30\nLocation: Room <Galaxy> & Zoom\nYour slot: OTHER\n\nAgenda:\n1. Ana María - DATA Deep (30 min)\n2. Zoë <B> - DATA Flash (2 min)\n3. Ole - OTHER\n"
+   }
+  ],
+  "wrap": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#123456;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Title &lt;x&gt;</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>body</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>"
+ },
+ "transport": {
+  "deliver_result": {
+   "status": "accepted",
+   "id": "golden-id"
+  },
+  "deliver_request": [
+   {
+    "url": "https://api.resend.com/emails",
+    "method": "POST",
+    "headers": {
+     "Authorization": "Bearer re_golden_fake_key",
+     "Content-Type": "application/json",
+     "Idempotency-Key": "nm-abc"
+    },
+    "redirect": "error",
+    "body": {
+     "from": "NAT-Lab GLP <glp@example.test>",
+     "to": [
+      "res01@example.test"
+     ],
+     "subject": "Subject with break",
+     "html": "<p>h</p>",
+     "text": "t",
+     "reply_to": "pi-reply@example.test"
+    }
+   }
+  ],
+  "batch_result": {
+   "ok": true,
+   "outcome": "sent",
+   "http": 200,
+   "id": "golden-id"
+  },
+  "batch_request": [
+   {
+    "url": "https://api.resend.com/emails/batch",
+    "method": "POST",
+    "headers": {
+     "Authorization": "Bearer re_golden_fake_key",
+     "Content-Type": "application/json",
+     "Idempotency-Key": "meeting-k"
+    },
+    "redirect": "error",
+    "body": [
+     {
+      "from": "NAT-Lab GLP <glp@example.test>",
+      "to": [
+       "a@example.test"
+      ],
+      "subject": "S1",
+      "html": "<p>1</p>",
+      "text": "1"
+     },
+     {
+      "from": "NAT-Lab GLP <glp@example.test>",
+      "to": [
+       "b@example.test"
+      ],
+      "subject": "S2",
+      "html": "<p>2</p>",
+      "text": "2"
+     }
+    ]
+   }
+  ],
+  "status": {
+   "configured": true,
+   "sending_switch": true,
+   "sending_possible": true,
+   "missing": [],
+   "from": "NAT-Lab GLP <glp@example.test>",
+   "reply_to": "pi-reply@example.test",
+   "test_recipient": "pi@example.test",
+   "portal": "https://glp.example.test"
+  }
+ },
+ "legacy_notify": {
+  "submission_received": [
+   {
+    "category": "submission_received",
+    "event": "submission.received",
+    "to": "pi@example.test",
+    "recipientId": null,
+    "name": "PI",
+    "subject": "New NAT-Lab submission: Report from Ana <María>",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission waiting for review</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>A new document has been submitted to NAT-Lab.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana &lt;María&gt;</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">Report (monthly report)</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Uploaded by</td><td style=\"padding:6px 10px;\">automation account on behalf of the researcher</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. The document itself is not attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+    "text": "New NAT-Lab submission\nResearcher: Ana <María>\nType: Report\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n",
+    "dedupeKey": "submission-received-3696ad59777e09d5f2daacb544022d435e7cd053"
+   }
+  ],
+  "decision_APPROVED": [
+   {
+    "category": "decision_approved",
+    "event": "decision.approved",
+    "to": "res01@example.test",
+    "recipientId": "RES01",
+    "name": "Ana",
+    "subject": "GLP Submission Approved: Data submitted on 2026-12-10",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1e7e34;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Submission Approved</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your submission has been approved and signed by the PI.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">Data</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p>Details are available in the NAT-Lab portal.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+    "text": "Your submission has been approved and signed by the PI.\nDocument: Data submitted on 2026-12-10\nDetails are available in the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n",
+    "dedupeKey": "decision-<random>"
+   }
+  ],
+  "decision_REVISION_NEEDED": [
+   {
+    "category": "decision_revision",
+    "event": "decision.revision",
+    "to": "res01@example.test",
+    "recipientId": "RES01",
+    "name": "Ana",
+    "subject": "GLP Submission Requires Revision: Data submitted on 2026-12-10",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#b45309;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Revision Requested</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>The PI has requested a revision of your submission.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">Data</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p>Details are available in the NAT-Lab portal.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+    "text": "The PI has requested a revision of your submission.\nDocument: Data submitted on 2026-12-10\nDetails are available in the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n",
+    "dedupeKey": "decision-<random>"
+   }
+  ],
+  "decision_DISCARDED": [
+   {
+    "category": "decision_discarded",
+    "event": "decision.discarded",
+    "to": "res01@example.test",
+    "recipientId": "RES01",
+    "name": "Ana",
+    "subject": "GLP Submission Discarded: Data submitted on 2026-12-10",
+    "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#6c757d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Submission Discarded</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your submission has been discarded by the PI.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">Data</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p>Details are available in the NAT-Lab portal.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+    "text": "Your submission has been discarded by the PI.\nDocument: Data submitted on 2026-12-10\nDetails are available in the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n",
+    "dedupeKey": "decision-<random>"
+   }
+  ],
+  "investor_booking_without_category": [],
+  "investor_booking": [
+   {
+    "url": "https://api.resend.com/emails",
+    "method": "POST",
+    "headers": {
+     "Authorization": "Bearer re_golden_fake_key",
+     "Content-Type": "application/json",
+     "Idempotency-Key": "investor-booking-5b950e77941d01cdf246d00b1ece546bc95234b7"
+    },
+    "redirect": "error",
+    "body": {
+     "from": "NAT-Lab GLP <glp@example.test>",
+     "to": [
+      "ceo@example.test",
+      "cso@example.test"
+     ],
+     "subject": "Theralia: new investor meeting booking",
+     "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f4c5c;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New investor meeting booking</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><pre style=\"white-space:pre-wrap;font-family:inherit;margin:0;\">Booking for &lt;Investor&gt;\nTuesday 10:00</pre></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+     "text": "Booking for <Investor>\nTuesday 10:00",
+     "reply_to": "pi-reply@example.test"
+    }
+   }
+  ]
+ },
+ "events_options_off": {
+  "submission.received {\"submissionId\":\"S1\",\"researcherId\":\"RES01\",\"fileType\":\"SOP\"}": [
+   {
+    "category": "submission_sop",
+    "event": "submission.received",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-a1064b531a31ff285b9c5281ab2878f5729cb2ea",
+      "subject": "NAT-Lab: new SOP submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new SOP.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">SOP</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new SOP.\nResearcher: Ana María Pérez-López\nType: SOP\nSubmitted: 2026-12-10\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     }
+    ]
+   }
+  ],
+  "submission.received {\"submissionId\":\"S2\",\"researcherId\":\"RES01\",\"fileType\":\"DATA\"}": [
+   {
+    "category": "submission_data",
+    "event": "submission.received",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-74516a9650668654a58b81cc7a450354c7ceb76f",
+      "subject": "NAT-Lab: new DATA submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new DATA.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">DATA</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new DATA.\nResearcher: Ana María Pérez-López\nType: DATA\nSubmitted: 2026-12-10\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     }
+    ]
+   }
+  ],
+  "submission.received {\"submissionId\":\"S3\",\"researcherId\":\"RES01\",\"fileType\":\"PRESENTATION\"}": [
+   {
+    "category": "submission_presentation",
+    "event": "submission.received",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-5b53a5c6f9c59ecd77fd5dbe2d7f7e8abf22910a",
+      "subject": "NAT-Lab: new Presentation submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new Presentation.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">Presentation</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new Presentation.\nResearcher: Ana María Pérez-López\nType: Presentation\nSubmitted: 2026-12-10\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     }
+    ]
+   }
+  ],
+  "submission.received {\"submissionId\":\"S4\",\"researcherId\":\"RES01\",\"fileType\":\"REPORT\"}": [
+   {
+    "category": "submission_report",
+    "event": "submission.received",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-757a31ebb54fe451e64df334e81f05a2085bffcd",
+      "subject": "NAT-Lab: new Report submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new Report.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">Report</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new Report.\nResearcher: Ana María Pérez-López\nType: Report\nSubmitted: 2026-12-10\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     }
+    ]
+   }
+  ],
+  "submission.received {\"submissionId\":\"S1\",\"researcherId\":\"RES01\",\"fileType\":\"SOP\",\"resubmission\":true}": [
+   {
+    "category": "submission_resubmission",
+    "event": "submission.resubmitted",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-9ca6018c1caf0a36a909de1757b45202e7415ea4",
+      "subject": "NAT-Lab: revised SOP submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Revised submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a revised version of a SOP.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">SOP (revised version)</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a revised version of a SOP.\nResearcher: Ana María Pérez-López\nType: SOP (revised version)\nSubmitted: 2026-12-10\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     }
+    ]
+   }
+  ],
+  "decision {\"submissionId\":\"S1\",\"decision\":\"APPROVED\"}": [
+   {
+    "category": "decision_approved",
+    "event": "decision.approved",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-c566712b9e07a449b35004be5dc978d90e8a6c97",
+      "subject": "GLP Submission approved: SOP (2026-12-10)",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1e7e34;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Submission approved</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your SOP submitted on 2026-12-10 has been approved and signed by the PI.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">SOP</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Your SOP submitted on 2026-12-10 has been approved and signed by the PI.\nResearcher: Ana María Pérez-López\nDocument: SOP\nSubmitted: 2026-12-10\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "decision {\"submissionId\":\"S2\",\"decision\":\"REVISION_NEEDED\"}": [
+   {
+    "category": "decision_revision",
+    "event": "decision.revision",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-73e9b7804b28da03e0ac24192a408afe7818b3c1",
+      "subject": "GLP Revision requested: DATA (2026-12-10)",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#b45309;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Revision requested</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your DATA submitted on 2026-12-10 has been returned by the PI for revision.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">DATA</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">The details of the requested revision are in the portal.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Your DATA submitted on 2026-12-10 has been returned by the PI for revision.\nResearcher: Ana María Pérez-López\nDocument: DATA\nSubmitted: 2026-12-10\nThe details of the requested revision are in the portal.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "decision {\"submissionId\":\"S3\",\"decision\":\"DISCARDED\"}": [
+   {
+    "category": "decision_discarded",
+    "event": "decision.discarded",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-2a037f6f5cd404d355a30b25a9536a629a01203d",
+      "subject": "GLP Submission discarded: Presentation (2026-12-10)",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#6c757d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Submission discarded</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your Presentation submitted on 2026-12-10 has been discarded by the PI.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">Presentation</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Your Presentation submitted on 2026-12-10 has been discarded by the PI.\nResearcher: Ana María Pérez-López\nDocument: Presentation\nSubmitted: 2026-12-10\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.entry_created {\"entryId\":\"E1\"}": [
+   {
+    "category": "training_initiated",
+    "event": "training.entry_created",
+    "list": [
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "to",
+      "basis": {
+       "kind": "certifier",
+       "supervisor_id": "SUP01",
+       "entry_id": "E1"
+      },
+      "dedupeKey": "ev-79d36cc39be81dd330c2f7e709004b8c1d0601b0",
+      "subject": "NAT-Lab training: training entry awaiting certification — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training entry awaiting certification</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has recorded a training entry that awaits certification.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">Cell culture — BSL-2</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has recorded a training entry that awaits certification.\nResearcher: Ana María Pérez-López\nTraining: Cell culture — BSL-2\nDate: 2026-12-16\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.entry_created {\"entryId\":\"E2\"}": [
+   {
+    "category": "training_initiated",
+    "event": "training.entry_created",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-30eddd7ce16cc9bd88176f991f89db2bd7dc04e1",
+      "subject": "NAT-Lab training: training entry awaiting certification — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training entry awaiting certification</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has recorded a training entry that awaits certification.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">qPCR &lt;basics&gt; &amp; &quot;safety&quot;</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has recorded a training entry that awaits certification.\nResearcher: Ana María Pérez-López\nTraining: qPCR <basics> & \"safety\"\nDate: 2026-12-16\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     }
+    ]
+   }
+  ],
+  "training.pack_submitted {\"packId\":\"P1\"}": [
+   {
+    "category": "training_submitted",
+    "event": "training.pack_submitted",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-994472f9ec190be9e96b98959e0b4794b376ce87",
+      "subject": "NAT-Lab training: training pack submitted for validation — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training pack submitted for validation</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a training pack for validation.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a training pack for validation.\nResearcher: Ana María Pérez-López\nDate: 2026-12-16\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     }
+    ]
+   }
+  ],
+  "training.entry_certified {\"entryId\":\"E1\",\"by\":\"supervisor\"}": [
+   {
+    "category": "training_supervisor_accepted",
+    "event": "training.entry_certified_supervisor",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-0e6eaec1a7801c4ef5fa7fea8d12dd0a2605da7c",
+      "subject": "NAT-Lab training: training certified by supervisor",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training certified by supervisor</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your training entry has been certified by your supervisor.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">Cell culture — BSL-2</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Your training entry has been certified by your supervisor.\nResearcher: Ana María Pérez-López\nTraining: Cell culture — BSL-2\nDate: 2026-12-16\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.entry_certified {\"entryId\":\"E2\",\"by\":\"pi\"}": [
+   {
+    "category": "training_pi_accepted",
+    "event": "training.entry_certified_pi",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-361976d773b735ef37928f059bac9c2f6996ec67",
+      "subject": "NAT-Lab training: training accepted by the pi",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training accepted by the PI</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your training entry has been accepted by the PI.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">qPCR &lt;basics&gt; &amp; &quot;safety&quot;</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Your training entry has been accepted by the PI.\nResearcher: Ana María Pérez-López\nTraining: qPCR <basics> & \"safety\"\nDate: 2026-12-16\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.entry_rejected {\"entryId\":\"E3\"}": [
+   {
+    "category": "training_rejected",
+    "event": "training.entry_rejected",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-aafc60e9b4485de685a15d10c70d15dc95b0a4f3",
+      "subject": "NAT-Lab training: training entry not accepted",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training entry not accepted</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>A training entry was not accepted and needs your attention.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">Radioisotopes</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "A training entry was not accepted and needs your attention.\nResearcher: Ana María Pérez-López\nTraining: Radioisotopes\nDate: 2026-12-16\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.pack_revision {\"packId\":\"P1\"}": [
+   {
+    "category": "training_revision",
+    "event": "training.pack_revision",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-486ffe830ce43f7065330df87b4608977d7793c3",
+      "subject": "NAT-Lab training: training revision requested",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training revision requested</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>The PI has requested additional training or a revision of your training pack.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "The PI has requested additional training or a revision of your training pack.\nResearcher: Ana María Pérez-López\nDate: 2026-12-16\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.pack_sealed {\"packId\":\"P1\"}": [
+   {
+    "category": "training_certified",
+    "event": "training.pack_sealed",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-c49f4f8fca67bb0cbd5346d2fee1fb3f961fb451",
+      "subject": "NAT-Lab training: training certification issued",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training certification issued</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your training has been certified and your certificate has been issued.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">The certificate is available in the portal; it is not attached.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Your training has been certified and your certificate has been issued.\nResearcher: Ana María Pérez-López\nDate: 2026-12-16\nThe certificate is available in the portal; it is not attached.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "recheck pi": null,
+  "recheck supervisor": "Supervisor copies switched off"
+ },
+ "events_options_on": {
+  "submission.received {\"submissionId\":\"S1\",\"researcherId\":\"RES01\",\"fileType\":\"SOP\"}": [
+   {
+    "category": "submission_sop",
+    "event": "submission.received",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-a1064b531a31ff285b9c5281ab2878f5729cb2ea",
+      "subject": "NAT-Lab: new SOP submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new SOP.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">SOP</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new SOP.\nResearcher: Ana María Pérez-López\nType: SOP\nSubmitted: 2026-12-10\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     },
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP01",
+       "researcher_id": "RES01",
+       "option": "cc_submissions"
+      },
+      "dedupeKey": "ev-13f9ba358c7f2a3bf3ad9979aaf83dee9369edf8",
+      "subject": "NAT-Lab: new SOP submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new SOP.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">SOP</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new SOP.\nResearcher: Ana María Pérez-López\nType: SOP\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_submissions"
+      },
+      "dedupeKey": "ev-513d00d0839333f3435ed757f3b31829b561e7c5",
+      "subject": "NAT-Lab: new SOP submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new SOP.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">SOP</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new SOP.\nResearcher: Ana María Pérez-López\nType: SOP\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "submission.received {\"submissionId\":\"S2\",\"researcherId\":\"RES01\",\"fileType\":\"DATA\"}": [
+   {
+    "category": "submission_data",
+    "event": "submission.received",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-74516a9650668654a58b81cc7a450354c7ceb76f",
+      "subject": "NAT-Lab: new DATA submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new DATA.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">DATA</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new DATA.\nResearcher: Ana María Pérez-López\nType: DATA\nSubmitted: 2026-12-10\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     },
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP01",
+       "researcher_id": "RES01",
+       "option": "cc_submissions"
+      },
+      "dedupeKey": "ev-e6b817452112290928edb7553ae8b6f856e5a0a9",
+      "subject": "NAT-Lab: new DATA submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new DATA.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">DATA</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new DATA.\nResearcher: Ana María Pérez-López\nType: DATA\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_submissions"
+      },
+      "dedupeKey": "ev-dc5245d35022485ac9df440a8cf93fc25c3e65d4",
+      "subject": "NAT-Lab: new DATA submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new DATA.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">DATA</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new DATA.\nResearcher: Ana María Pérez-López\nType: DATA\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "submission.received {\"submissionId\":\"S3\",\"researcherId\":\"RES01\",\"fileType\":\"PRESENTATION\"}": [
+   {
+    "category": "submission_presentation",
+    "event": "submission.received",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-5b53a5c6f9c59ecd77fd5dbe2d7f7e8abf22910a",
+      "subject": "NAT-Lab: new Presentation submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new Presentation.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">Presentation</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new Presentation.\nResearcher: Ana María Pérez-López\nType: Presentation\nSubmitted: 2026-12-10\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     },
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP01",
+       "researcher_id": "RES01",
+       "option": "cc_submissions"
+      },
+      "dedupeKey": "ev-82f51c88ec8e428f6193cd74ff026fa2ababc3f9",
+      "subject": "NAT-Lab: new Presentation submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new Presentation.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">Presentation</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new Presentation.\nResearcher: Ana María Pérez-López\nType: Presentation\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_submissions"
+      },
+      "dedupeKey": "ev-3bf9b71a473e8c8d0aac4ff8afb3edb019ff275c",
+      "subject": "NAT-Lab: new Presentation submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new Presentation.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">Presentation</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new Presentation.\nResearcher: Ana María Pérez-López\nType: Presentation\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "submission.received {\"submissionId\":\"S4\",\"researcherId\":\"RES01\",\"fileType\":\"REPORT\"}": [
+   {
+    "category": "submission_report",
+    "event": "submission.received",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-757a31ebb54fe451e64df334e81f05a2085bffcd",
+      "subject": "NAT-Lab: new Report submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new Report.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">Report</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new Report.\nResearcher: Ana María Pérez-López\nType: Report\nSubmitted: 2026-12-10\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     },
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP01",
+       "researcher_id": "RES01",
+       "option": "cc_submissions"
+      },
+      "dedupeKey": "ev-de961843559ca545180d6f069257de2c6abdb9c2",
+      "subject": "NAT-Lab: new Report submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new Report.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">Report</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new Report.\nResearcher: Ana María Pérez-López\nType: Report\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_submissions"
+      },
+      "dedupeKey": "ev-08b3b33d9aad8a471302edb2d1bd7248af0d7ad3",
+      "subject": "NAT-Lab: new Report submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">New submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a new Report.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">Report</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a new Report.\nResearcher: Ana María Pérez-López\nType: Report\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "submission.received {\"submissionId\":\"S1\",\"researcherId\":\"RES01\",\"fileType\":\"SOP\",\"resubmission\":true}": [
+   {
+    "category": "submission_resubmission",
+    "event": "submission.resubmitted",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-9ca6018c1caf0a36a909de1757b45202e7415ea4",
+      "subject": "NAT-Lab: revised SOP submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Revised submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a revised version of a SOP.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">SOP (revised version)</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a revised version of a SOP.\nResearcher: Ana María Pérez-López\nType: SOP (revised version)\nSubmitted: 2026-12-10\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     },
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP01",
+       "researcher_id": "RES01",
+       "option": "cc_submissions"
+      },
+      "dedupeKey": "ev-b01f0ce83cdfaf1ee444e8d372fb011d35230ee7",
+      "subject": "NAT-Lab: revised SOP submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Revised submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a revised version of a SOP.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">SOP (revised version)</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a revised version of a SOP.\nResearcher: Ana María Pérez-López\nType: SOP (revised version)\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_submissions"
+      },
+      "dedupeKey": "ev-7c750feed7bdb03119b3641200f01c2429f25c5a",
+      "subject": "NAT-Lab: revised SOP submission from Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1a365d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Revised submission received</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a revised version of a SOP.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Type</td><td style=\"padding:6px 10px;\">SOP (revised version)</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a revised version of a SOP.\nResearcher: Ana María Pérez-López\nType: SOP (revised version)\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "decision {\"submissionId\":\"S1\",\"decision\":\"APPROVED\"}": [
+   {
+    "category": "decision_approved",
+    "event": "decision.approved",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-c566712b9e07a449b35004be5dc978d90e8a6c97",
+      "subject": "GLP Submission approved: SOP (2026-12-10)",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1e7e34;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Submission approved</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your SOP submitted on 2026-12-10 has been approved and signed by the PI.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">SOP</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Your SOP submitted on 2026-12-10 has been approved and signed by the PI.\nResearcher: Ana María Pérez-López\nDocument: SOP\nSubmitted: 2026-12-10\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP01",
+       "researcher_id": "RES01",
+       "option": "cc_decisions"
+      },
+      "dedupeKey": "ev-99fc80edfc019e532748bcdb928b080f2220d116",
+      "subject": "GLP Submission approved: SOP by Ana María Pérez-López (2026-12-10)",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1e7e34;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Submission approved</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>A SOP submitted by Ana María Pérez-López has been approved and signed by the PI.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">SOP</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "A SOP submitted by Ana María Pérez-López has been approved and signed by the PI.\nResearcher: Ana María Pérez-López\nDocument: SOP\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_decisions"
+      },
+      "dedupeKey": "ev-af41984bb1fb4ae4ab18b3f09cb8eec6ad455ccd",
+      "subject": "GLP Submission approved: SOP by Ana María Pérez-López (2026-12-10)",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#1e7e34;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Submission approved</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>A SOP submitted by Ana María Pérez-López has been approved and signed by the PI.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">SOP</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "A SOP submitted by Ana María Pérez-López has been approved and signed by the PI.\nResearcher: Ana María Pérez-López\nDocument: SOP\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "decision {\"submissionId\":\"S2\",\"decision\":\"REVISION_NEEDED\"}": [
+   {
+    "category": "decision_revision",
+    "event": "decision.revision",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-73e9b7804b28da03e0ac24192a408afe7818b3c1",
+      "subject": "GLP Revision requested: DATA (2026-12-10)",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#b45309;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Revision requested</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your DATA submitted on 2026-12-10 has been returned by the PI for revision.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">DATA</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p><strong>Revision request from the PI:</strong><br>Fix figure 2<br>&amp; the &lt;legend&gt;.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Your DATA submitted on 2026-12-10 has been returned by the PI for revision.\nResearcher: Ana María Pérez-López\nDocument: DATA\nSubmitted: 2026-12-10\nRevision request from the PI:\nFix figure 2\n& the <legend>.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP01",
+       "researcher_id": "RES01",
+       "option": "cc_decisions"
+      },
+      "dedupeKey": "ev-c69fd772a4d1271b49e27b407aa0bf4ae264e408",
+      "subject": "GLP Revision requested: DATA by Ana María Pérez-López (2026-12-10)",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#b45309;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Revision requested</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>A DATA submitted by Ana María Pérez-López has been returned by the PI for revision.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">DATA</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "A DATA submitted by Ana María Pérez-López has been returned by the PI for revision.\nResearcher: Ana María Pérez-López\nDocument: DATA\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_decisions"
+      },
+      "dedupeKey": "ev-c26187070ab008395f34a3a869f7f9458358cd0e",
+      "subject": "GLP Revision requested: DATA by Ana María Pérez-López (2026-12-10)",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#b45309;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Revision requested</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>A DATA submitted by Ana María Pérez-López has been returned by the PI for revision.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">DATA</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "A DATA submitted by Ana María Pérez-López has been returned by the PI for revision.\nResearcher: Ana María Pérez-López\nDocument: DATA\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "decision {\"submissionId\":\"S3\",\"decision\":\"DISCARDED\"}": [
+   {
+    "category": "decision_discarded",
+    "event": "decision.discarded",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-2a037f6f5cd404d355a30b25a9536a629a01203d",
+      "subject": "GLP Submission discarded: Presentation (2026-12-10)",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#6c757d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Submission discarded</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your Presentation submitted on 2026-12-10 has been discarded by the PI.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">Presentation</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Your Presentation submitted on 2026-12-10 has been discarded by the PI.\nResearcher: Ana María Pérez-López\nDocument: Presentation\nSubmitted: 2026-12-10\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP01",
+       "researcher_id": "RES01",
+       "option": "cc_decisions"
+      },
+      "dedupeKey": "ev-d1ddc191f472a8a542c8ed8cad492738f0f2c386",
+      "subject": "GLP Submission discarded: Presentation by Ana María Pérez-López (2026-12-10)",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#6c757d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Submission discarded</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>A Presentation submitted by Ana María Pérez-López has been discarded by the PI.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">Presentation</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "A Presentation submitted by Ana María Pérez-López has been discarded by the PI.\nResearcher: Ana María Pérez-López\nDocument: Presentation\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_decisions"
+      },
+      "dedupeKey": "ev-22ac1ce6dca7126ede8581a0c2ca8f90cb4f4b85",
+      "subject": "GLP Submission discarded: Presentation by Ana María Pérez-López (2026-12-10)",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#6c757d;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Submission discarded</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>A Presentation submitted by Ana María Pérez-López has been discarded by the PI.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Document</td><td style=\"padding:6px 10px;\">Presentation</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Submitted</td><td style=\"padding:6px 10px;\">2026-12-10</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "A Presentation submitted by Ana María Pérez-López has been discarded by the PI.\nResearcher: Ana María Pérez-López\nDocument: Presentation\nSubmitted: 2026-12-10\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.entry_created {\"entryId\":\"E1\"}": [
+   {
+    "category": "training_initiated",
+    "event": "training.entry_created",
+    "list": [
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "to",
+      "basis": {
+       "kind": "certifier",
+       "supervisor_id": "SUP01",
+       "entry_id": "E1"
+      },
+      "dedupeKey": "ev-79d36cc39be81dd330c2f7e709004b8c1d0601b0",
+      "subject": "NAT-Lab training: training entry awaiting certification — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training entry awaiting certification</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has recorded a training entry that awaits certification.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">Cell culture — BSL-2</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has recorded a training entry that awaits certification.\nResearcher: Ana María Pérez-López\nTraining: Cell culture — BSL-2\nDate: 2026-12-16\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_training"
+      },
+      "dedupeKey": "ev-abac1c7a6e5ef350100868e66991f12ffe419dc4",
+      "subject": "NAT-Lab training: training entry awaiting certification — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training entry awaiting certification</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has recorded a training entry that awaits certification.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">Cell culture — BSL-2</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has recorded a training entry that awaits certification.\nResearcher: Ana María Pérez-López\nTraining: Cell culture — BSL-2\nDate: 2026-12-16\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.entry_created {\"entryId\":\"E2\"}": [
+   {
+    "category": "training_initiated",
+    "event": "training.entry_created",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-30eddd7ce16cc9bd88176f991f89db2bd7dc04e1",
+      "subject": "NAT-Lab training: training entry awaiting certification — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training entry awaiting certification</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has recorded a training entry that awaits certification.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">qPCR &lt;basics&gt; &amp; &quot;safety&quot;</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has recorded a training entry that awaits certification.\nResearcher: Ana María Pérez-López\nTraining: qPCR <basics> & \"safety\"\nDate: 2026-12-16\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_training"
+      },
+      "dedupeKey": "ev-1e69dd83a137aabe29dfddc974ffdde1b1388f2b",
+      "subject": "NAT-Lab training: training entry awaiting certification — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training entry awaiting certification</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has recorded a training entry that awaits certification.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">qPCR &lt;basics&gt; &amp; &quot;safety&quot;</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has recorded a training entry that awaits certification.\nResearcher: Ana María Pérez-López\nTraining: qPCR <basics> & \"safety\"\nDate: 2026-12-16\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.pack_submitted {\"packId\":\"P1\"}": [
+   {
+    "category": "training_submitted",
+    "event": "training.pack_submitted",
+    "list": [
+     {
+      "to": "pi@example.test",
+      "name": "PI",
+      "researcherId": null,
+      "role": "to",
+      "basis": {
+       "kind": "pi"
+      },
+      "dedupeKey": "ev-994472f9ec190be9e96b98959e0b4794b376ce87",
+      "subject": "NAT-Lab training: training pack submitted for validation — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training pack submitted for validation</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a training pack for validation.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/pi-dashboard.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the PI dashboard</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a training pack for validation.\nResearcher: Ana María Pérez-López\nDate: 2026-12-16\nOpen the PI dashboard (sign-in required): https://glp.example.test/pi-dashboard.html\n"
+     },
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP01",
+       "researcher_id": "RES01",
+       "option": "cc_training"
+      },
+      "dedupeKey": "ev-552b62e5cd108357d2e730d570d92cd6f5a6e66f",
+      "subject": "NAT-Lab training: training pack submitted for validation — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training pack submitted for validation</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a training pack for validation.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a training pack for validation.\nResearcher: Ana María Pérez-López\nDate: 2026-12-16\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_training"
+      },
+      "dedupeKey": "ev-0bbe83254c6e30dce4b597da0bf1bc94bd862b9a",
+      "subject": "NAT-Lab training: training pack submitted for validation — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training pack submitted for validation</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Ana María Pérez-López has submitted a training pack for validation.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Ana María Pérez-López has submitted a training pack for validation.\nResearcher: Ana María Pérez-López\nDate: 2026-12-16\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.entry_certified {\"entryId\":\"E1\",\"by\":\"supervisor\"}": [
+   {
+    "category": "training_supervisor_accepted",
+    "event": "training.entry_certified_supervisor",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-0e6eaec1a7801c4ef5fa7fea8d12dd0a2605da7c",
+      "subject": "NAT-Lab training: training certified by supervisor",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training certified by supervisor</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your training entry has been certified by your supervisor.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">Cell culture — BSL-2</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Your training entry has been certified by your supervisor.\nResearcher: Ana María Pérez-López\nTraining: Cell culture — BSL-2\nDate: 2026-12-16\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP01",
+       "researcher_id": "RES01",
+       "option": "cc_training"
+      },
+      "dedupeKey": "ev-e781ff3e02d7cd5e5a4d80b0aad8ab119679ec10",
+      "subject": "NAT-Lab training: training certified by supervisor — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training certified by supervisor</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>A training entry of Ana María Pérez-López has been certified by the supervisor.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">Cell culture — BSL-2</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "A training entry of Ana María Pérez-López has been certified by the supervisor.\nResearcher: Ana María Pérez-López\nTraining: Cell culture — BSL-2\nDate: 2026-12-16\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_training"
+      },
+      "dedupeKey": "ev-7dd42d93fa490a65052768b836bd7ac35edfdff6",
+      "subject": "NAT-Lab training: training certified by supervisor — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training certified by supervisor</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>A training entry of Ana María Pérez-López has been certified by the supervisor.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">Cell culture — BSL-2</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "A training entry of Ana María Pérez-López has been certified by the supervisor.\nResearcher: Ana María Pérez-López\nTraining: Cell culture — BSL-2\nDate: 2026-12-16\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.entry_certified {\"entryId\":\"E2\",\"by\":\"pi\"}": [
+   {
+    "category": "training_pi_accepted",
+    "event": "training.entry_certified_pi",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-361976d773b735ef37928f059bac9c2f6996ec67",
+      "subject": "NAT-Lab training: training accepted by the pi",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training accepted by the PI</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your training entry has been accepted by the PI.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">qPCR &lt;basics&gt; &amp; &quot;safety&quot;</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Your training entry has been accepted by the PI.\nResearcher: Ana María Pérez-López\nTraining: qPCR <basics> & \"safety\"\nDate: 2026-12-16\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_training"
+      },
+      "dedupeKey": "ev-b8462826d476949bea038390ea1bd791708f915d",
+      "subject": "NAT-Lab training: training accepted by the pi — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training accepted by the PI</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>A training entry of Ana María Pérez-López has been accepted by the PI.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">qPCR &lt;basics&gt; &amp; &quot;safety&quot;</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "A training entry of Ana María Pérez-López has been accepted by the PI.\nResearcher: Ana María Pérez-López\nTraining: qPCR <basics> & \"safety\"\nDate: 2026-12-16\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.entry_rejected {\"entryId\":\"E3\"}": [
+   {
+    "category": "training_rejected",
+    "event": "training.entry_rejected",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-aafc60e9b4485de685a15d10c70d15dc95b0a4f3",
+      "subject": "NAT-Lab training: training entry not accepted",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training entry not accepted</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>A training entry was not accepted and needs your attention.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">Radioisotopes</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p><strong>Comment:</strong><br>Please repeat the<br>hands-on part &lt;b&gt;.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "A training entry was not accepted and needs your attention.\nResearcher: Ana María Pérez-López\nTraining: Radioisotopes\nDate: 2026-12-16\nComment:\nPlease repeat the\nhands-on part <b>.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_training"
+      },
+      "dedupeKey": "ev-9689057c48cc0386dec00362115e5c7f835afafa",
+      "subject": "NAT-Lab training: training entry not accepted — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training entry not accepted</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>A training entry of Ana María Pérez-López was not accepted.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Training</td><td style=\"padding:6px 10px;\">Radioisotopes</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "A training entry of Ana María Pérez-López was not accepted.\nResearcher: Ana María Pérez-López\nTraining: Radioisotopes\nDate: 2026-12-16\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.pack_revision {\"packId\":\"P1\"}": [
+   {
+    "category": "training_revision",
+    "event": "training.pack_revision",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-486ffe830ce43f7065330df87b4608977d7793c3",
+      "subject": "NAT-Lab training: training revision requested",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training revision requested</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>The PI has requested additional training or a revision of your training pack.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p><strong>Revision request from the PI:</strong><br>Add the<br>fume-hood training.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "The PI has requested additional training or a revision of your training pack.\nResearcher: Ana María Pérez-López\nDate: 2026-12-16\nRevision request from the PI:\nAdd the\nfume-hood training.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP01",
+       "researcher_id": "RES01",
+       "option": "cc_training"
+      },
+      "dedupeKey": "ev-a065bbce5e13a8cce7b1baa91a6afb98df39e60d",
+      "subject": "NAT-Lab training: training revision requested — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training revision requested</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>The PI has requested a revision of the training pack of Ana María Pérez-López.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "The PI has requested a revision of the training pack of Ana María Pérez-López.\nResearcher: Ana María Pérez-López\nDate: 2026-12-16\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_training"
+      },
+      "dedupeKey": "ev-7deb3be8f597c37e9828c79f761d3d5ccfe62d2f",
+      "subject": "NAT-Lab training: training revision requested — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training revision requested</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>The PI has requested a revision of the training pack of Ana María Pérez-López.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "The PI has requested a revision of the training pack of Ana María Pérez-López.\nResearcher: Ana María Pérez-López\nDate: 2026-12-16\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "training.pack_sealed {\"packId\":\"P1\"}": [
+   {
+    "category": "training_certified",
+    "event": "training.pack_sealed",
+    "list": [
+     {
+      "to": "res01@example.test",
+      "name": "Ana María Pérez-López",
+      "researcherId": "RES01",
+      "role": "to",
+      "basis": {
+       "kind": "researcher",
+       "researcher_id": "RES01"
+      },
+      "dedupeKey": "ev-c49f4f8fca67bb0cbd5346d2fee1fb3f961fb451",
+      "subject": "NAT-Lab training: training certification issued",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training certification issued</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>Your training has been certified and your certificate has been issued.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">The certificate is available in the portal; it is not attached.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "Your training has been certified and your certificate has been issued.\nResearcher: Ana María Pérez-López\nDate: 2026-12-16\nThe certificate is available in the portal; it is not attached.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup01@example.test",
+      "name": "Sven Supervisor",
+      "researcherId": "SUP01",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP01",
+       "researcher_id": "RES01",
+       "option": "cc_training"
+      },
+      "dedupeKey": "ev-436413b9e286ea3705827904150ec804efd2d819",
+      "subject": "NAT-Lab training: training certification issued — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training certification issued</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>The training certification of Ana María Pérez-López has been issued.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "The training certification of Ana María Pérez-López has been issued.\nResearcher: Ana María Pérez-López\nDate: 2026-12-16\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     },
+     {
+      "to": "sup02@example.test",
+      "name": "Zoë Ødegaard",
+      "researcherId": "SUP02",
+      "role": "cc",
+      "basis": {
+       "kind": "supervisor",
+       "supervisor_id": "SUP02",
+       "researcher_id": "RES01",
+       "option": "cc_training"
+      },
+      "dedupeKey": "ev-6f235ddb31f17b158ca857b6e17588789f926419",
+      "subject": "NAT-Lab training: training certification issued — Ana María Pérez-López",
+      "html": "<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;\">\n<div style=\"background:#0f766e;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;\"><h1 style=\"margin:0;font-size:19px;\">Training certification issued</h1></div>\n<div style=\"padding:20px 24px;background:#f8f9fa;line-height:1.5;\"><p>The training certification of Ana María Pérez-López has been issued.</p><table style=\"width:100%;border-collapse:collapse;background:#fff;border-radius:6px;margin:12px 0;\"><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Researcher</td><td style=\"padding:6px 10px;\">Ana María Pérez-López</td></tr><tr><td style=\"padding:6px 10px;color:#555;width:38%;\">Date</td><td style=\"padding:6px 10px;\">2026-12-16</td></tr></table><p style=\"font-size:13px;color:#555;\">You receive this copy as an assigned supervisor of Ana María Pérez-López.</p><p style=\"margin:16px 0;\"><a href=\"https://glp.example.test/upload.html\" style=\"background:#1a365d;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;\">Open the NAT-Lab portal</a></p><p style=\"font-size:12px;color:#666;\">Sign-in is required. No documents are attached to this e-mail.</p></div>\n<div style=\"padding:12px;text-align:center;font-size:12px;color:#888;\">NAT-Lab GLP System &middot; automated notification</div>\n</body></html>",
+      "text": "The training certification of Ana María Pérez-López has been issued.\nResearcher: Ana María Pérez-López\nDate: 2026-12-16\nYou receive this copy as an assigned supervisor of Ana María Pérez-López.\nOpen the NAT-Lab portal (sign-in required): https://glp.example.test/upload.html\n"
+     }
+    ]
+   }
+  ],
+  "recheck pi": null,
+  "recheck supervisor": null
+ }
+}
