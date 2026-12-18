@@ -168,10 +168,16 @@
             if (S.editor) c.body = S.editor.getBody(); else if (!ta.hidden) c.body = ta.value;
         };
         // GLP-NOTIFY 2.2: images are uploaded for a SAVED draft; an unsaved message is saved first.
+        // GLP-NOTIFY 2.4a: "custom header, image not chosen yet" is the very state in which the first
+        // image is uploaded; that first save stores the standard banner instead (the server refuses a
+        // custom header without an image, rightly). The editor keeps the custom choice; the chosen
+        // image replaces it in the draft at the next save. Nothing is relaxed on the server.
         const ensureDraft = async () => {
             if (c.draft_id) return null;
             try {
-                const r = await api('/drafts/save', 'POST', payload());
+                const body = payload();
+                if (body.header && body.header.mode === 'custom' && !body.header.image) body.header = { mode: 'standard' };
+                const r = await api('/drafts/save', 'POST', body);
                 c.draft_id = r.id; c.revision = r.revision; c.saved_at = r.updated_at; showState();
                 return null;
             } catch (e) { return e.message; }
